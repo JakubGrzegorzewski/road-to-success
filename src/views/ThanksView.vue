@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
 
-const photos = import.meta.glob<string>('@/assets/images/thanks.png', {
+const photos = import.meta.glob<string>('@/assets/images/thanks.webp', {
   eager: true,
   import: 'default',
 })
