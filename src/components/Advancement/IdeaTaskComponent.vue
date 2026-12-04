@@ -5,7 +5,6 @@ import ButtonComponent from "@/components/Universal/ButtonComponent.vue";
 import TextSelectionComponent from "@/components/Universal/TextSelectionComponent.vue";
 import CollaborativeTextarea from "@/components/Universal/CollaborativeTextarea.vue";
 import TaskComponent from "@/components/Advancement/TaskComponent.vue";
-import TaskReportComponent from "@/components/Advancement/TaskReportComponent.vue";
 import TaskVersionsComponent from "@/components/Advancement/TaskVersionsComponent.vue";
 import type { IRank, IRequirement, ITask, ITaskDefinition, Status } from "@/scripts/interfaces.ts";
 import { isDefinitionEmpty, sameDefinition, Task } from "@/scripts/database/Task";
@@ -219,8 +218,6 @@ const threadInline = computed(() => comments.isOpen(commentKey.value) && !commen
       </template>
 
       <TaskVersionsComponent v-if="task.versions.length > 0" :versions="task.versions" :rank="rank" :requirements="requirements" />
-
-      <TaskReportComponent :task="task" />
 
       <section v-if="threadInline" class="task-comments" :aria-label="t('advancement.comment.title')">
         <h3>{{ t('advancement.comment.title') }}</h3>

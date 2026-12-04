@@ -14,7 +14,7 @@ Aplikacja do planowania i prowadzenia prób na stopnie harcerskie i instruktorsk
 - **Serwer bez danych.** Cloudflare Worker serwuje statyczną aplikację, pomaga urządzeniom się odnaleźć (`/signal`, Durable Object) i wydaje krótkotrwałe poświadczenia TURN (`/api/turn`). Niczego nie zapisuje.
 - **Kopie zapasowe.** Plik `.rts` (aktualizacja Yjs i pliki załączników). Import scala dane, niczego nie nadpisuje.
 - **PDF z danych.** `pdfmake` (ładowany na żądanie). Na telefonie plik trafia do arkusza udostępniania, na komputerze jest pobierany.
-- **Sprawozdania i wersje zadań.** Do każdego zadania sprawozdanie ze zdjęciami i PDF-ami. Pliki są poza dokumentem Yjs (IndexedDB adresowane SHA-256) i przechodzą między urządzeniami osobnym kanałem WebRTC. Po otwarciu próby zmiana zadania archiwizuje poprzednią wersję.
+- **Sprawozdania i wersje zadań.** Osobna zakładka Sprawozdanie (otwiera się po zamknięciu wszystkich zadań) z tekstem, zdjęciami i PDF-ami do każdego zadania oraz plikiem PDF lub ZIP. Pliki są poza dokumentem Yjs (IndexedDB adresowane SHA-256) i przechodzą między urządzeniami osobnym kanałem WebRTC. Po otwarciu próby zmiana zadania archiwizuje poprzednią wersję.
 - **Komentarze.** Uwagi opiekuna i odpowiedzi podopiecznego przy zadaniach, wymaganiach i całej próbie, z oznaczaniem „Załatwione”. Synchronizują się jak reszta danych.
 - **Pomoc.** Poradniki w Markdown (`src/help/<język>/*.md`) kompilowane do HTML przy budowaniu (`vite/helpMarkdown.ts`), z wyszukiwarką i linkami „?” na ekranach. Działają offline.
 

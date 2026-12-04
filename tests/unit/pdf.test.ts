@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { buildDocDefinition, pdfFileName, type PdfLabels } from '@/scripts/pdf/buildAdvancementPdf'
+import { buildDocDefinition, buildReportDocDefinition, pdfFileName, reportFileBase, type PdfLabels } from '@/scripts/pdf/buildAdvancementPdf'
+import { archiveEntries, buildReportArchive } from '@/scripts/export/reportArchive'
+import { unzipSync } from 'fflate'
 import { buildAdvancementViewModel } from '@/scripts/pdf/advancementViewModel'
 import { Requirement } from '@/scripts/database/Requirement'
 import { Rank } from '@/scripts/database/Rank'
@@ -21,7 +23,6 @@ const labels: PdfLabels = {
     statuses: {
         [Status.DRAFT]: 'Szkic',
         [Status.CREATED]: 'Stworzone',
-        [Status.PENDING]: 'Wysłane',
         [Status.IN_PROGRESS]: 'W trakcie',
         [Status.COMPLETED]: 'Zakończone',
         [Status.FAILED]: 'Nieudane',
@@ -232,5 +233,55 @@ describe('reports and task versions in the report', () => {
         expect(table).toContain('"Sprawozdania"')
         expect(table).toContain('"Poprzednie wersje zadań"')
         expect(table).toContain('Wersja 1 (zastąpiona')
+    })
+
+    it('builds the report document: every task with status, content, report and photos', () => {
+        const model = build({ includeReports: true })
+        const images = { attachments: { [HASH]: 'data:image/jpeg;base64,AA==' } }
+        const def = buildReportDocDefinition(model, { labels }, images)
+        const json = JSON.stringify(def)
+        expect(json).toContain('Sprawozdanie z próby')
+        expect(json).toContain('Zakończone: 1 · Nieudane: 0')
+        expect(json).toContain('Treść zadania')
+        expect(json).toContain('Dwie zbiórki')
+        expect(json).toContain('Zbiórki się odbyły.')
+        expect(json).toContain('konspekt.pdf')
+        expect(json).toContain('Data otwarcia próby')
+        expect((def.images as Record<string, string>)[`att_${HASH}`]).toBe('data:image/jpeg;base64,AA==')
+        // the plan itself (idea, requirement table) is not part of the report
+        expect(json).not.toContain('"Idea stopnia"')
+        expect(reportFileBase(model)).toBe('sprawozdanie-przewodnik-jan')
+    })
+
+    it('packs the report PDF and the original attachments into a ZIP, with safe unique names', async () => {
+        const many: ITask = {
+            ...task,
+            id: 't2',
+            order: 1,
+            attachments: [
+                { id: 'b1', name: 'plan/zbiórki.pdf', type: 'application/pdf', size: 3, hash: 'c'.repeat(64), createdAt: 1 },
+                { id: 'b2', name: 'Plan/zbiórki.pdf', type: 'application/pdf', size: 3, hash: 'd'.repeat(64), createdAt: 2 },
+                { id: 'b3', name: '...', type: 'image/jpeg', size: 3, hash: 'e'.repeat(64), createdAt: 3 },
+            ],
+        }
+        const model = build({ includeReports: true, tasks: [task, many] })
+        const entries = archiveEntries(model, { folder: 'załączniki', task: 'zadanie' })
+        expect(entries.map((e) => e.path)).toEqual([
+            'zalaczniki/zadanie-1/zbiorka.jpg',
+            'zalaczniki/zadanie-1/konspekt.pdf',
+            'zalaczniki/zadanie-2/plan_zbiórki.pdf',
+            'zalaczniki/zadanie-2/Plan_zbiórki (2).pdf',
+            'zalaczniki/zadanie-2/plik',
+        ])
+
+        const files: Record<string, Uint8Array> = { [HASH]: new Uint8Array([1, 2, 3]), ['c'.repeat(64)]: new Uint8Array([4]) }
+        const pdf = { blob: new Blob([new Uint8Array([37, 80, 68, 70])]), name: 'sprawozdanie.pdf' }
+        const archive = await buildReportArchive(model, pdf, { folder: 'zalaczniki', task: 'zadanie' }, async (hash) => files[hash])
+        expect(archive.missing).toBe(3)
+        expect(archive.blob.type).toBe('application/zip')
+        const unzipped = unzipSync(new Uint8Array(await archive.blob.arrayBuffer()))
+        expect(Object.keys(unzipped).sort()).toEqual(['sprawozdanie.pdf', 'zalaczniki/zadanie-1/zbiorka.jpg', 'zalaczniki/zadanie-2/plan_zbiórki.pdf'])
+        expect([...unzipped['zalaczniki/zadanie-1/zbiorka.jpg']!]).toEqual([1, 2, 3])
+        expect(new TextDecoder().decode(unzipped['sprawozdanie.pdf'])).toBe('%PDF')
     })
 })

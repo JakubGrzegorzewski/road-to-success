@@ -38,6 +38,12 @@ export interface ReportLabels {
     reason: string;
     /** "Data otwarcia próby" */
     openedOn: string;
+    /** Title of the report document ("Sprawozdanie z próby"). */
+    reportTitle?: string;
+    /** "Treść zadania" */
+    taskContent?: string;
+    /** "Zakończone: {completed} · Nieudane: {failed}" */
+    reportSummary?: string;
 }
 
 const DEFAULT_REPORT_LABELS: ReportLabels = {
@@ -49,6 +55,9 @@ const DEFAULT_REPORT_LABELS: ReportLabels = {
     previousVersion: 'Wersja {n} (zastąpiona {date})',
     reason: 'Powód zmiany',
     openedOn: 'Data otwarcia próby',
+    reportTitle: 'Sprawozdanie z próby',
+    taskContent: 'Treść zadania',
+    reportSummary: 'Zakończone: {completed} · Nieudane: {failed}',
 }
 
 export interface CommentLabels {
@@ -361,10 +370,6 @@ export function buildDocDefinition(vm: AdvancementViewModel, options: PdfOptions
         // table: every comment in an appendix; list: task comments sit under their task, the rest here
         ...commentsAppendix(vm, labels, options.layout === 'table', options.locale),
     ]
-    const attachmentImages = Object.fromEntries(
-        vm.tasks.flatMap((t) => t.attachments).flatMap((a) => (images.attachments?.[a.hash] ? [[imageKey(a.hash), images.attachments[a.hash]!]] : [])),
-    )
-
     return {
         pageSize: 'A4',
         pageMargins: margins,
@@ -377,7 +382,7 @@ export function buildDocDefinition(vm: AdvancementViewModel, options: PdfOptions
         images: {
             ...(images.icon ? { icon: images.icon } : {}),
             ...(withBackground ? { background: images.background } : {}),
-            ...(vm.includeReports ? attachmentImages : {}),
+            ...(vm.includeReports ? attachmentImages(vm, images) : {}),
         },
         background: withBackground ? () => ({ image: 'background', width: A4.width, height: A4.height }) : undefined,
         header: (currentPage: number, pageCount: number) => ({
@@ -391,15 +396,98 @@ export function buildDocDefinition(vm: AdvancementViewModel, options: PdfOptions
         }),
         content: [...content, { text: `${labels.generatedOn}: ${generated}`, style: 'small', margin: [0, 18, 0, 0] }],
         defaultStyle: { font: 'Roboto', fontSize: 10.5, lineHeight: 1.2, color: '#111827' },
-        styles: {
-            title: { fontSize: 24, bold: true, alignment: 'center', margin: [0, 0, 0, 8] },
-            h2: { fontSize: 14, bold: true, margin: [0, 0, 0, 8] },
-            label: { fontSize: 9, bold: true, color: '#374151' },
-            small: { fontSize: 8, color: '#6b7280' },
-            tableHeader: { bold: true, fontSize: 10 },
-            taskTitle: { fontSize: 11.5, bold: true },
-            statusBadge: { fontSize: 8.5, bold: true, color: '#374151' },
+        styles: PDF_STYLES,
+    }
+}
+
+const PDF_STYLES = {
+    title: { fontSize: 24, bold: true, alignment: 'center', margin: [0, 0, 0, 8] },
+    h2: { fontSize: 14, bold: true, margin: [0, 0, 0, 8] },
+    label: { fontSize: 9, bold: true, color: '#374151' },
+    small: { fontSize: 8, color: '#6b7280' },
+    tableHeader: { bold: true, fontSize: 10 },
+    taskTitle: { fontSize: 11.5, bold: true },
+    statusBadge: { fontSize: 8.5, bold: true, color: '#374151' },
+}
+
+function attachmentImages(vm: AdvancementViewModel, images: PdfImages): Record<string, string> {
+    return Object.fromEntries(
+        vm.tasks.flatMap((t) => t.attachments).flatMap((a) => (images.attachments?.[a.hash] ? [[imageKey(a.hash), images.attachments[a.hash]!]] : [])),
+    )
+}
+
+/**
+ * Pure: view model → pdfmake definition of the report document ("Sprawozdanie z próby"):
+ * people and dates, then every task with its status, content, report text, attachment names
+ * and photos.
+ */
+export function buildReportDocDefinition(
+    vm: AdvancementViewModel,
+    options: { labels: PdfLabels; locale?: string },
+    images: PdfImages = {},
+): Record<string, unknown> {
+    const { labels, locale } = options
+    const rl = { ...DEFAULT_REPORT_LABELS, ...labels.reports }
+    const margins = MARGINS_PLAIN
+    const generated = vm.generatedAt.toLocaleDateString(locale ?? 'pl-PL', { year: 'numeric', month: 'long', day: 'numeric' })
+    const personLine = (label: string, name: string) => ({ text: [{ text: `${label}: `, bold: true }, name || labels.none], alignment: 'center', margin: [0, 2, 0, 0] })
+    const count = (status: Status) => vm.tasks.filter((t) => t.status === status).length
+    const summary = fill(rl.reportSummary ?? DEFAULT_REPORT_LABELS.reportSummary!, { completed: count(Status.COMPLETED), failed: count(Status.FAILED) })
+    const title = rl.reportTitle ?? DEFAULT_REPORT_LABELS.reportTitle!
+
+    const tasks: Content[] =
+        vm.tasks.length === 0
+            ? [{ text: labels.none, color: '#94a3b8' }]
+            : vm.tasks.map((t) => ({
+                  margin: [0, 0, 0, 16],
+                  stack: [
+                      {
+                          columns: [
+                              { text: `${labels.task} ${t.index}`, style: 'taskTitle', width: '*' },
+                              { text: labels.statuses[t.status] ?? t.status, style: 'statusBadge', width: 'auto' },
+                          ],
+                      },
+                      { text: rl.taskContent ?? DEFAULT_REPORT_LABELS.taskContent!, style: 'label', margin: [0, 4, 0, 1] },
+                      { text: t.content.trim() || labels.none, color: '#4b5563', fontSize: 9.5, margin: [0, 0, 0, 2] },
+                      ...reportBlock(t, labels, images),
+                  ],
+              }))
+
+    return {
+        pageSize: 'A4',
+        pageMargins: margins,
+        info: {
+            title: `${title} – ${vm.rank.fullName}${vm.menteeName ? ` – ${vm.menteeName}` : ''}`,
+            author: vm.menteeName || undefined,
+            subject: vm.rank.fullName,
+            creator: 'Droga do sukcesu',
         },
+        images: {
+            ...(images.icon ? { icon: images.icon } : {}),
+            ...attachmentImages(vm, images),
+        },
+        header: (currentPage: number, pageCount: number) => ({
+            columns: [
+                { text: currentPage === 1 ? '' : `${title} · ${vm.rank.fullName}${vm.menteeName ? ` · ${vm.menteeName}` : ''}`, width: '*' },
+                { text: `${currentPage} / ${pageCount}`, width: 'auto' },
+            ],
+            margin: [margins[0], 22, margins[2], 0],
+            fontSize: 8,
+            color: '#6b7280',
+        }),
+        content: [
+            ...(images.icon ? [{ image: 'icon', fit: [90, 110], alignment: 'center', margin: [0, 0, 0, 10] }] : []),
+            { text: title, style: 'title' },
+            { text: vm.rank.fullName, fontSize: 15, bold: true, alignment: 'center', color: vm.rank.colorHex, margin: [0, 0, 0, 6] },
+            personLine(labels.mentee, vm.menteeName),
+            personLine(labels.mentor, vm.mentorName),
+            ...(vm.openedAt ? [personLine(rl.openedOn, pdfDate(vm.openedAt, locale))] : []),
+            { text: summary, alignment: 'center', color: '#4b5563', margin: [0, 6, 0, 20] },
+            ...tasks,
+            { text: `${labels.generatedOn}: ${generated}`, style: 'small', margin: [0, 18, 0, 0] },
+        ],
+        defaultStyle: { font: 'Roboto', fontSize: 10.5, lineHeight: 1.2, color: '#111827' },
+        styles: PDF_STYLES,
     }
 }
 
@@ -460,39 +548,67 @@ function getBlob(doc: ReturnType<PdfMakeLike['createPdf']>): Promise<Blob> {
     })
 }
 
+/** Loads a report photo (JPEG/PNG) by hash, e.g. from the file store; missing ones are skipped. */
+export type AttachmentLoader = (hash: string) => Promise<Blob | undefined>
+
+/** Data URLs of the report photos that pdfmake can embed, by hash. */
+async function loadPhotos(vm: AdvancementViewModel, loadAttachment: AttachmentLoader | undefined): Promise<Record<string, string>> {
+    if (!loadAttachment) return {}
+    const photos = vm.tasks.flatMap((t) => t.attachments).filter((a) => a.type === 'image/jpeg' || a.type === 'image/png')
+    const entries = await Promise.all(
+        photos.map(async (a) => {
+            const blob = await loadAttachment(a.hash).catch(() => undefined)
+            return [a.hash, blob ? await blobToDataUrl(blob).catch(() => undefined) : undefined] as const
+        }),
+    )
+    const attachments: Record<string, string> = {}
+    for (const [hash, url] of entries) if (url) attachments[hash] = url
+    return attachments
+}
+
 export async function buildAdvancementPdf(
     vm: AdvancementViewModel,
     options: PdfOptions,
     imageUrls: { icon?: string; background?: string },
-    /** Loads a report photo (JPEG/PNG) by hash, e.g. from the file store; missing ones are skipped. */
-    loadAttachment?: (hash: string) => Promise<Blob | undefined>,
+    loadAttachment?: AttachmentLoader,
 ): Promise<Blob> {
-    const photos = vm.includeReports && loadAttachment ? vm.tasks.flatMap((t) => t.attachments).filter((a) => a.type === 'image/jpeg' || a.type === 'image/png') : []
-    const [pdfMake, icon, background, attachmentUrls] = await Promise.all([
+    const [pdfMake, icon, background, attachments] = await Promise.all([
         loadPdfMake(),
         toDataUrl(imageUrls.icon),
         options.background ? toDataUrl(imageUrls.background) : Promise.resolve(undefined),
-        Promise.all(
-            photos.map(async (a) => {
-                const blob = await loadAttachment!(a.hash).catch(() => undefined)
-                return [a.hash, blob ? await blobToDataUrl(blob).catch(() => undefined) : undefined] as const
-            }),
-        ),
+        vm.includeReports ? loadPhotos(vm, loadAttachment) : Promise.resolve({}),
     ])
-    const attachments: Record<string, string> = {}
-    for (const [hash, url] of attachmentUrls) if (url) attachments[hash] = url
     return getBlob(pdfMake.createPdf(buildDocDefinition(vm, options, { icon, background, attachments })))
 }
 
+/** The report document ("Sprawozdanie z próby") with the photos embedded. */
+export async function buildReportPdf(
+    vm: AdvancementViewModel,
+    options: { labels: PdfLabels; locale?: string },
+    imageUrls: { icon?: string },
+    loadAttachment?: AttachmentLoader,
+): Promise<Blob> {
+    const [pdfMake, icon, attachments] = await Promise.all([loadPdfMake(), toDataUrl(imageUrls.icon), loadPhotos(vm, loadAttachment)])
+    return getBlob(pdfMake.createPdf(buildReportDocDefinition(vm, options, { icon, attachments })))
+}
+
+/** ASCII file-name part: "Ćwik Łoś" → "cwik-los". */
+export function fileSlug(s: string): string {
+    return s
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/ł/g, 'l')
+        .replace(/Ł/g, 'L')
+        .replace(/[^A-Za-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .toLowerCase()
+}
+
 export function pdfFileName(vm: AdvancementViewModel): string {
-    const slug = (s: string) =>
-        s
-            .normalize('NFD')
-            .replace(/[̀-ͯ]/g, '')
-            .replace(/ł/g, 'l')
-            .replace(/Ł/g, 'L')
-            .replace(/[^A-Za-z0-9]+/g, '-')
-            .replace(/^-+|-+$/g, '')
-            .toLowerCase()
-    return [slug(vm.rank.fullName), slug(vm.menteeName)].filter(Boolean).join('-') + '.pdf'
+    return [fileSlug(vm.rank.fullName), fileSlug(vm.menteeName)].filter(Boolean).join('-') + '.pdf'
+}
+
+/** "sprawozdanie-przewodnik-jan-kowalski" (+ extension). */
+export function reportFileBase(vm: AdvancementViewModel, prefix = 'sprawozdanie'): string {
+    return [fileSlug(prefix), fileSlug(vm.rank.fullName), fileSlug(vm.menteeName)].filter(Boolean).join('-')
 }

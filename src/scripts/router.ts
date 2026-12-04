@@ -18,6 +18,13 @@ const routes: RouteRecordRaw[] = [
         props: (route: RouteLocationNormalized) => ({ id: String(route.params.id) }),
     },
     {
+        // the report tab of an advancement
+        path: '/stopien/:id/sprawozdanie',
+        name: 'AdvancementReport',
+        component: () => import('@/views/CreatingAdvancement.vue'),
+        props: (route: RouteLocationNormalized) => ({ id: String(route.params.id), tab: 'report' }),
+    },
+    {
         path: '/dodaj-osobe/',
         name: 'AddPerson',
         component: () => import('@/views/AddPersonView.vue'),

@@ -3,7 +3,7 @@ import * as Y from 'yjs'
 import { getMaps, MIGRATION_ORIGIN } from './doc'
 import { newId } from './ids'
 import { getLocal, isLocalStateDurable, setLocal } from './localState'
-import { isStatus, Status } from '@/scripts/interfaces'
+import { normalizeStatus } from '@/scripts/interfaces'
 
 /** Name of the database used by versions < 2.0 (Dexie, numeric `++id` keys). */
 export const LEGACY_DB_NAME = 'RoadSuccessDB'
@@ -126,7 +126,7 @@ export function migrateLegacySnapshot(doc: Y.Doc, snapshot: LegacySnapshot, migr
             maps.tasks.set(id, m)
             m.set('rankInProgressId', ripId)
             m.set('content', new Y.Text(typeof t.content === 'string' ? t.content : ''))
-            m.set('status', isStatus(t.status) ? t.status : Status.CREATED)
+            m.set('status', normalizeStatus(t.status))
             const requirementIds = new Y.Map<unknown>()
             m.set('requirementIds', requirementIds)
             for (const reqId of Array.isArray(t.requirementsIds) ? t.requirementsIds : []) {

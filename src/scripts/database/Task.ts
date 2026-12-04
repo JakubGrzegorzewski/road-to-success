@@ -1,5 +1,5 @@
 import * as Y from 'yjs'
-import { isStatus, Status, type IAttachment, type IRequirement, type ITask, type ITaskDefinition, type ITaskVersion } from '../interfaces'
+import { normalizeStatus, Status, type IAttachment, type IRequirement, type ITask, type ITaskDefinition, type ITaskVersion } from '../interfaces'
 import {
     ensureNestedMap,
     ensureNestedText,
@@ -111,7 +111,7 @@ function read(id: string, m: RecordMap, extras: TaskExtras = collectTaskExtras(g
         rankInProgressId: readString(m, 'rankInProgressId'),
         requirementIds: readTaskRequirementIds(m),
         content: readString(m, 'content'),
-        status: isStatus(status) ? status : Status.CREATED,
+        status: normalizeStatus(status),
         partIdea: readStringArray(m, 'partIdea'),
         order: readNumber(m, 'order'),
         createdAt: readNumber(m, 'createdAt'),

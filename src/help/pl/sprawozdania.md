@@ -1,23 +1,29 @@
 ---
 title: Sprawozdania i zmiany zadań
-summary: Sprawozdanie do każdego zadania ze zdjęciami i plikami PDF, otwarcie próby, zmiana zadania w jej trakcie i archiwum poprzednich wersji.
+summary: Zakładka Sprawozdanie z tekstem, zdjęciami i plikami PDF do każdego zadania, plik PDF i ZIP ze sprawozdania, otwarcie próby, zmiana zadania w jej trakcie i archiwum poprzednich wersji.
 category: proba
 order: 25
-keywords: [sprawozdanie, raport, załącznik, zdjęcie, zdjęcia, pdf, plik, otwarcie, otwarta, zmiana, wersja, archiwum, historia, kapituła]
+keywords: [sprawozdanie, raport, zakładka, zamknięcie, załącznik, zdjęcie, zdjęcia, pdf, zip, plik, pobierz, otwarcie, otwarta, zmiana, wersja, archiwum, historia, kapituła]
 related: [zadania, pdf, synchronizacja, kopie-zapasowe]
 ---
 
-Każde zadanie ma własne sprawozdanie: tekst i dowolną liczbę załączników (zdjęcia i pliki PDF). Po otwarciu próby zadanie zmienia się świadomie, przyciskiem „Zmień zadanie”, a poprzednia wersja zostaje w archiwum.
+Sprawozdanie z próby ma osobną zakładkę. Każde zadanie ma w nim swoją część: tekst i dowolną liczbę załączników (zdjęcia i pliki PDF). Ze sprawozdania można zrobić plik PDF albo ZIP. Po otwarciu próby zadanie zmienia się świadomie, przyciskiem „Zmień zadanie”, a poprzednia wersja zostaje w archiwum.
+
+## Zakładka Sprawozdanie
+
+Pod nagłówkiem próby są dwie zakładki: **Zadania** i **Sprawozdanie**. Zakładka Sprawozdanie jest widoczna zawsze, ale otwiera się dopiero, gdy **wszystkie zadania są zakończone albo nieudane**. Do tego czasu ma kłódkę i licznik, np. „3 z 5” (zamknięte zadania z wszystkich). Po jej wybraniu pojawia się powiadomienie z listą zadań, które są jeszcze otwarte.
+
+Gdy zadania są zamknięte, przy zakładce pojawia się „gotowe”. Jeśli ktoś później zmieni status zadania z powrotem, np. na „W trakcie”, zakładka znowu się zablokuje. Napisane sprawozdania i załączniki zostają.
 
 ## Sprawozdanie do zadania
 
-Na karcie zadania rozwiń **Sprawozdanie**. Obok nazwy widać, czy sprawozdanie jest już napisane i ile ma załączników.
+W zakładce **Sprawozdanie** każde zadanie ma kartę z numerem, statusem i treścią zadania. Pod treścią wpisz, jak przebiegła realizacja zadania. Obok numeru widać, czy sprawozdanie jest już napisane.
 
-Tekst zapisuje się sam, przy każdym znaku, tak jak treść zadania. Sprawozdanie mogą pisać jednocześnie dwie osoby na dwóch urządzeniach. Sprawozdanie można pisać zawsze, także po otwarciu próby, i nie tworzy ono nowych wersji zadania.
+Tekst zapisuje się sam, przy każdym znaku, tak jak treść zadania. Sprawozdanie mogą pisać jednocześnie dwie osoby na dwóch urządzeniach. Pisanie sprawozdania nie tworzy nowych wersji zadania.
 
 ## Załączniki: zdjęcia i PDF
 
-Wybierz **Dodaj zdjęcia lub PDF** i zaznacz jeden albo kilka plików. Na komputerze pliki można też przeciągnąć na sprawozdanie.
+Wybierz **Dodaj zdjęcia lub PDF** i zaznacz jeden albo kilka plików. Na komputerze pliki można też przeciągnąć na kartę zadania.
 
 - Można dodać **zdjęcia** (JPG, PNG, HEIC i inne) i **pliki PDF**, do 20 MB każdy. Inne pliki, np. Word, zapisz najpierw jako PDF.
 - Duże zdjęcia są zmniejszane (dłuższy bok do 2048 px), żeby sprawozdania szybko się synchronizowały i nie zajmowały dużo miejsca.
@@ -32,6 +38,15 @@ Na drugim urządzeniu nowy załącznik pojawia się od razu, a sam plik dociera,
 
 > [!NOTE]
 > Załączniki są też w [kopii zapasowej](/pomoc/kopie-zapasowe) `.rts`, więc da się je przenieść bez synchronizacji.
+
+## Plik ze sprawozdania
+
+Na górze zakładki **Sprawozdanie** są dwa przyciski:
+
+- **Pobierz sprawozdanie (PDF)** tworzy dokument „Sprawozdanie z próby”: podopieczny, opiekun, data otwarcia, liczba zadań zakończonych i nieudanych, a potem każde zadanie ze statusem, treścią, sprawozdaniem, listą załączników i zdjęciami.
+- **Pobierz z załącznikami (ZIP)** (gdy są załączniki) tworzy archiwum z tym PDF-em i oryginalnymi plikami załączników w folderach `zalaczniki/zadanie-1`, `zalaczniki/zadanie-2` itd. Przydaje się, gdy do sprawozdania dołączono pliki PDF, bo tych nie da się wkleić do dokumentu.
+
+Na telefonie plik trafia do menu udostępniania, na komputerze jest pobierany. Jeśli któryś załącznik nie dotarł jeszcze na to urządzenie, plik powstanie bez niego, a pod przyciskami pojawi się informacja.
 
 ## Otwarcie próby
 
@@ -62,4 +77,4 @@ Gdy dwie osoby zmienią to samo zadanie w tym samym czasie, obie poprzednie wers
 
 ## Sprawozdania i wersje w PDF
 
-W [podglądzie dokumentu](/pomoc/pdf#sprawozdania-i-poprzednie-wersje) zaznacz **Dołącz sprawozdania**, żeby dodać tekst sprawozdań, listę załączników i zdjęcia. **Poprzednie wersje zadań** dodaje archiwum zmian. Pliki PDF z załączników nie są wklejane do dokumentu, tylko wymienione z nazwy.
+Sprawozdanie ma własny plik (zobacz [Plik ze sprawozdania](#plik-ze-sprawozdania)). Można je też dołączyć do dokumentu próby: w [podglądzie dokumentu](/pomoc/pdf#sprawozdania-i-poprzednie-wersje) zaznacz **Dołącz sprawozdania**, żeby dodać tekst sprawozdań, listę załączników i zdjęcia. **Poprzednie wersje zadań** dodaje archiwum zmian. Pliki PDF z załączników nie są wklejane do dokumentu, tylko wymienione z nazwy.

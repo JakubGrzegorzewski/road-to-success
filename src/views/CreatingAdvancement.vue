@@ -10,13 +10,15 @@ import AsSimpleAdvancementComponent from "@/components/Advancement/AsSimpleAdvan
 import AsTableAdvancementComponent from "@/components/Advancement/AsTableAdvancementComponent.vue";
 import EyeIconComponent from "@/components/Universal/Icons/EyeIconComponent.vue";
 import TrailProgressComponent from "@/components/Advancement/TrailProgressComponent.vue";
+import AdvancementReportComponent from "@/components/Advancement/AdvancementReportComponent.vue";
+import ToastComponent from "@/components/Universal/ToastComponent.vue";
 import HelpLink from "@/components/Universal/HelpLink.vue";
 import CommentButton from "@/components/Comments/CommentButton.vue";
 import CommentSheet from "@/components/Comments/CommentSheet.vue";
 import CommentsSummary from "@/components/Comments/CommentsSummary.vue";
 import GeneralComments from "@/components/Comments/GeneralComments.vue";
 import { anchorIdFor, COMMENTS_CONTEXT, keyFromHash, type CommentsContext } from "@/components/Comments/commentsContext";
-import { Status, type IComment, type IRankInProgress, type ITask, type IUser } from "@/scripts/interfaces.ts";
+import { isClosedStatus, Status, type IComment, type IRankInProgress, type ITask, type IUser } from "@/scripts/interfaces.ts";
 import { ITypesEnum } from "@/scripts/eventBus";
 import { Rank } from "@/scripts/database/Rank.ts";
 import { RankInProgress } from "@/scripts/database/RankInProgress.ts";
@@ -41,6 +43,8 @@ const { isMobile } = useLayout();
 
 const props = defineProps<{
   id: string,
+  /** The report tab (/stopien/:id/sprawozdanie); default: tasks. */
+  tab?: 'report',
 }>();
 
 // ---------------------------------------------------------------- data
@@ -288,6 +292,51 @@ async function addTask() {
   await Task.add(rankInProgress.value.id);
 }
 
+// ---------------------------------------------------------------- tabs: tasks / report
+/** Tasks that are neither completed nor failed (with their numbers). */
+const openTasks = computed(() =>
+    tasks.value.flatMap((task, i) => (isClosedStatus(task.status) ? [] : [i + 1])));
+const closedCount = computed(() => tasks.value.length - openTasks.value.length);
+/** The report can be written once every task is completed or failed. */
+const reportUnlocked = computed(() => tasks.value.length > 0 && openTasks.value.length === 0);
+const showReport = computed(() => props.tab === 'report' && reportUnlocked.value);
+const lockedToast = ref<{ title: string; message: string } | null>(null);
+
+function lockedMessage(): { title: string; message: string } {
+  if (tasks.value.length === 0) return { title: t('advancement.reportTab.lockedTitle'), message: t('advancement.reportTab.lockedNoTasks') };
+  const list = openTasks.value.map(n => `${t('advancement.task.task')} ${n}`).join(', ');
+  return {
+    title: t('advancement.reportTab.lockedTitle'),
+    message: t('advancement.reportTab.lockedRemaining', { list }),
+  };
+}
+
+async function openReportTab() {
+  // a status changed a moment ago may not have reached this view yet
+  if (!reportUnlocked.value) tasks.value = await Task.getByRankInProgressId(props.id);
+  if (!reportUnlocked.value) {
+    lockedToast.value = lockedMessage();
+    return;
+  }
+  lockedToast.value = null;
+  if (props.tab !== 'report') void router.push({ name: 'AdvancementReport', params: { id: props.id } });
+}
+
+function openTasksTab() {
+  if (props.tab === 'report') void router.push({ name: 'Advancement', params: { id: props.id } });
+}
+
+// a link to the report (or a task reopened on another device) while it is locked: back to tasks
+watch([() => props.tab, reportUnlocked, state], () => {
+  if (state.value !== 'ready' || props.tab !== 'report' || reportUnlocked.value) return;
+  lockedToast.value = lockedMessage();
+  void router.replace({ name: 'Advancement', params: { id: props.id } });
+}, { immediate: true });
+
+watch(showReport, report => {
+  if (report) isPdfHidden.value = true;
+});
+
 // ---------------------------------------------------------------- preview & PDF
 const isPdfHidden = ref(true);
 const layout = ref<PdfLayout>(readPreference('rts.pdfLayout', 'table') as PdfLayout);
@@ -295,7 +344,8 @@ const withBackground = ref(readPreference('rts.pdfBackground', '1') === '1');
 // off by default: the PDF is usually the document handed in
 const withComments = ref(readPreference('rts.pdfComments', '0') === '1');
 const commentScope = ref<CommentScope>(readPreference('rts.pdfCommentScope', 'open') === 'all' ? 'all' : 'open');
-const withReports = ref(readPreference('rts.pdfReports', '1') === '1');
+// off by default: the report has its own file in the report tab
+const withReports = ref(readPreference('rts.pdfReports', '0') === '1');
 const withHistory = ref(readPreference('rts.pdfHistory', '0') === '1');
 const pdfBusy = ref(false);
 const pdfError = ref(false);
@@ -385,7 +435,6 @@ function pdfLabels(): PdfLabels {
     statuses: {
       [Status.DRAFT]: t('statusOptions.draft'),
       [Status.CREATED]: t('statusOptions.created'),
-      [Status.PENDING]: t('statusOptions.pending'),
       [Status.IN_PROGRESS]: t('statusOptions.in_progress'),
       [Status.COMPLETED]: t('statusOptions.completed'),
       [Status.FAILED]: t('statusOptions.failed'),
@@ -521,6 +570,28 @@ function print(): void {
         </div>
       </header>
 
+      <nav class="view-tabs" :aria-label="t('advancement.reportTab.tabsLabel')">
+        <button type="button" class="view-tab tasks-tab" :class="{ active: !showReport }" :aria-current="showReport ? undefined : 'page'" @click="openTasksTab">
+          <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>{{ t('advancement.reportTab.tasksTab') }}</span>
+        </button>
+        <button
+            type="button"
+            class="view-tab report-tab"
+            :class="{ active: showReport, locked: !reportUnlocked }"
+            :aria-current="showReport ? 'page' : undefined"
+            :aria-describedby="'report-tab-state'"
+            :title="reportUnlocked ? undefined : t('advancement.reportTab.lockedTitle')"
+            @click="openReportTab"
+        >
+          <svg v-if="reportUnlocked" class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg v-else class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>{{ t('advancement.reportTab.reportTab') }}</span>
+          <span id="report-tab-state" class="tab-state">{{ reportUnlocked ? t('advancement.reportTab.unlocked') : t('advancement.reportTab.lockedBadge', { done: closedCount, total: tasks.length }) }}</span>
+        </button>
+      </nav>
+
+      <template v-if="!showReport">
       <section class="idea-block" aria-labelledby="idea-title">
         <h2 id="idea-title" class="idea-title">{{ t('advancement.idea') }}</h2>
         <p class="idea"><template v-for="(segment, i) in ideaSegments" :key="i"><span :class="{ 'idea-part-highlight': segment.highlighted }">{{ segment.text }}</span></template></p>
@@ -557,9 +628,10 @@ function print(): void {
 
       <CommentsSummary :order="commentOrder" />
       <GeneralComments />
+      </template>
     </section>
 
-    <section v-if="isPdfHidden" class="rank-content" :aria-label="t('advancement.task.tasks')">
+    <section v-if="isPdfHidden && !showReport" class="rank-content" :aria-label="t('advancement.task.tasks')">
       <IdeaTaskComponent
           v-for="(task, index) in tasks"
           :key="task.id"
@@ -585,6 +657,16 @@ function print(): void {
         </ButtonComponent>
       </div>
     </section>
+
+    <AdvancementReportComponent
+        v-else-if="isPdfHidden"
+        :rank-in-progress="rankInProgress"
+        :rank="rank"
+        :tasks="tasks"
+        :requirements="requirements"
+        :mentee="mentee"
+        :mentor="mentor"
+    />
 
     <section v-else class="preview">
       <div class="preview-toolbar" role="toolbar" :aria-label="t('advancement.preview')">
@@ -627,6 +709,7 @@ function print(): void {
     </section>
 
     <button
+        v-if="!showReport"
         type="button"
         class="icon-button show-pdf-button"
         :aria-label="isPdfHidden ? t('advancement.preview') : t('advancement.backToEdit')"
@@ -637,6 +720,7 @@ function print(): void {
       <span class="fab-label" aria-hidden="true">{{ isPdfHidden ? t('advancement.preview') : t('advancement.backToEdit') }}</span>
     </button>
 
+    <ToastComponent v-if="lockedToast" :title="lockedToast.title" :message="lockedToast.message" @close="lockedToast = null" />
     <CommentSheet v-if="sheetKey" :key="sheetKey" :target-key="sheetKey" :subtitle="sheetSubtitle" />
     <PopupComponent
         v-if="pendingRankId !== null"
@@ -721,8 +805,6 @@ function print(): void {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  padding-bottom: var(--space-md);
-  border-bottom: 1px solid var(--border);
 }
 
 .rank-heading {
@@ -894,6 +976,67 @@ function print(): void {
 }
 
 /* ------------------------------------------------------------ idea & requirements */
+
+/* ------------------------------------------------------------ tabs: tasks / report */
+.view-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.view-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch-target);
+  padding: 8px 14px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+}
+
+.view-tab:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--secondary-color) 6%, transparent);
+}
+
+.view-tab:focus-visible {
+  outline: 2px solid var(--secondary-color);
+  outline-offset: -2px;
+}
+
+.view-tab.active {
+  color: var(--text);
+  border-bottom-color: var(--secondary-color);
+}
+
+.tab-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.tab-state {
+  white-space: nowrap;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  background: color-mix(in srgb, var(--status-completed) 14%, transparent);
+  color: var(--status-completed);
+}
+
+.view-tab.locked .tab-state {
+  background: color-mix(in srgb, var(--text-muted) 14%, transparent);
+  color: var(--text-muted);
+}
+
 .idea-block {
   padding: 4px 0 4px 18px;
   border-left: 3px solid var(--rank-color);
@@ -1242,6 +1385,12 @@ details[open] > summary::before {
 
 /* ------------------------------------------------------------ phones */
 @media (max-width: 599px) {
+  .view-tab {
+    flex: 1 1 0;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 6px;
+  }
   .rank {
     padding: var(--space-sm) var(--space-sm) 0;
     gap: var(--space-sm);

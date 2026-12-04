@@ -26,7 +26,7 @@ This holds while the advancement is being planned. After [opening the advancemen
 
 ## Report {#sprawozdanie}
 
-Below the requirements there is the **Report**: text and attachments (photos and PDF files) for this task. Details in the guide [Reports and changing tasks](/pomoc/sprawozdania).
+The report for a task (text, photos and PDF files) is written in the separate **Report** tab once every task is completed or failed. Details in the guide [Reports and task changes](/pomoc/sprawozdania).
 
 ## Part of the idea {#fragment-idei}
 

@@ -5,7 +5,6 @@
 export enum Status {
     DRAFT = 'DRAFT',
     CREATED = 'CREATED',
-    PENDING = 'PENDING',
     IN_PROGRESS = 'IN_PROGRESS',
     COMPLETED = 'COMPLETED',
     FAILED = 'FAILED',
@@ -15,6 +14,21 @@ export const ALL_STATUSES: readonly Status[] = Object.values(Status)
 
 export function isStatus(value: unknown): value is Status {
     return typeof value === 'string' && (ALL_STATUSES as readonly string[]).includes(value)
+}
+
+/**
+ * Status of a stored task. "PENDING" ("Wysłane") was removed; tasks that still have it (older
+ * data, backups, devices with an older version) count as in progress. Unknown values: created.
+ */
+export function normalizeStatus(value: unknown): Status {
+    if (isStatus(value)) return value
+    if (value === 'PENDING') return Status.IN_PROGRESS
+    return Status.CREATED
+}
+
+/** A task is closed when it is completed or failed; only then can the report be written. */
+export function isClosedStatus(status: Status): boolean {
+    return status === Status.COMPLETED || status === Status.FAILED
 }
 
 // ==========================================

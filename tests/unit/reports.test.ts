@@ -4,6 +4,7 @@ import { collectAttachmentHashes, Task } from '@/scripts/database/Task'
 import { RankInProgress } from '@/scripts/database/RankInProgress'
 import { Rank } from '@/scripts/database/Rank'
 import { getMaps } from '@/scripts/store/doc'
+import { ALL_STATUSES, isClosedStatus, normalizeStatus, Status } from '@/scripts/interfaces'
 import { buildJsonExport } from '@/scripts/export/exportFile'
 import { freshDoc, seedAdvancement, syncDocs } from './helpers'
 
@@ -220,5 +221,26 @@ describe('opening an advancement and task versions', () => {
             attachments: [{ name: 'a.jpg', type: 'image/jpeg', size: 10, sha256: HASH_A, addedAt: '2026-12-02T00:00:00.000Z' }],
             previousVersions: [{ number: 1, content: 'Zbiórka', reason: 'więcej czasu', replacedAt: '2026-12-03T00:00:00.000Z' }],
         })
+    })
+})
+
+describe('task statuses', () => {
+    beforeEach(() => {
+        freshDoc()
+    })
+
+    it('reads the removed "Wysłane" (PENDING) status as in progress, unknown ones as created', async () => {
+        const { rip } = await seedAdvancement(0)
+        const a = await Task.add(rip.id)
+        const b = await Task.add(rip.id)
+        const { tasks } = getMaps()
+        ;(tasks.get(a.id) as Y.Map<unknown>).set('status', 'PENDING')
+        ;(tasks.get(b.id) as Y.Map<unknown>).set('status', 'SOMETHING_NEW')
+        const read = await Task.getByRankInProgressId(rip.id)
+        expect(read.map((t) => t.status)).toEqual([Status.IN_PROGRESS, Status.CREATED])
+        expect(normalizeStatus('COMPLETED')).toBe(Status.COMPLETED)
+        expect(ALL_STATUSES).not.toContain('PENDING')
+        expect([Status.COMPLETED, Status.FAILED].every(isClosedStatus)).toBe(true)
+        expect([Status.CREATED, Status.IN_PROGRESS, Status.DRAFT].some(isClosedStatus)).toBe(false)
     })
 })

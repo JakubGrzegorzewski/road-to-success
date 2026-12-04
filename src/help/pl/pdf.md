@@ -39,7 +39,7 @@ W układzie listy komentarze są pod swoim zadaniem, a uwagi ogólne i do wymaga
 
 ### Sprawozdania i poprzednie wersje
 
-**Dołącz sprawozdania** (domyślnie włączone) dodaje [sprawozdania](/pomoc/sprawozdania) zadań: tekst, listę załączników i zdjęcia (po dwa obok siebie). Pliki PDF z załączników są tylko wymienione z nazwy. W układzie listy sprawozdanie jest pod zadaniem, a w układzie tabeli w sekcji „Sprawozdania” na końcu.
+**Dołącz sprawozdania** (domyślnie wyłączone, bo sprawozdanie ma [własny plik](/pomoc/sprawozdania#plik-ze-sprawozdania)) dodaje [sprawozdania](/pomoc/sprawozdania) zadań: tekst, listę załączników i zdjęcia (po dwa obok siebie). Pliki PDF z załączników są tylko wymienione z nazwy. W układzie listy sprawozdanie jest pod zadaniem, a w układzie tabeli w sekcji „Sprawozdania” na końcu.
 
 **Poprzednie wersje zadań** pojawia się, gdy jakieś zadanie zmieniono po otwarciu próby, i dodaje archiwum zmian z datami i powodami. Zmienione zadanie zawsze ma w PDF dopisek z numerem wersji i datą zmiany.
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addTask, attachToReport, createFirstAdvancement, expectNoHorizontalScroll, PDF_FILE, PHOTO } from './helpers'
+import { addTask, attachToReport, createFirstAdvancement, expectNoHorizontalScroll, openReportTab, PDF_FILE, PHOTO, setStatus } from './helpers'
 
 test.describe('phone (360 px)', () => {
     test('whole flow without horizontal scrolling, data survives a reload', async ({ page }) => {
@@ -99,8 +99,11 @@ test.describe('phone (360 px)', () => {
     test('report with attachments and a task change fit the screen', async ({ page }) => {
         await createFirstAdvancement(page)
         await addTask(page, 'Poprowadzę cykl zbiórek o Prawie Harcerskim, a jego plan przygotuję razem z zastępowymi.')
-        await attachToReport(page, [PHOTO, { ...PDF_FILE, name: 'bardzo-dlugi-plik-z-konspektem-zbiorki-zastepu.pdf' }])
-        await page.getByLabel('Treść sprawozdania').fill('Zbiórki się odbyły.')
+        await expectNoHorizontalScroll(page)
+
+        // the report tab is locked (with a notification) until the task is closed
+        await page.locator('.view-tab.report-tab').tap()
+        await expect(page.getByRole('status').filter({ hasText: 'Sprawozdanie jeszcze niedostępne' })).toBeVisible()
         await expectNoHorizontalScroll(page)
 
         await page.getByRole('button', { name: 'Otwórz próbę' }).click()
@@ -111,6 +114,12 @@ test.describe('phone (360 px)', () => {
         await page.locator('textarea.draft-text').fill('Poprowadzę dwie zbiórki.')
         await page.getByRole('button', { name: 'Zapisz zmianę' }).tap()
         await page.getByText('Poprzednie wersje (1)').tap()
+        await expectNoHorizontalScroll(page)
+
+        await setStatus(page, 'Zakończone')
+        await openReportTab(page)
+        await attachToReport(page, [PHOTO, { ...PDF_FILE, name: 'bardzo-dlugi-plik-z-konspektem-zbiorki-zastepu.pdf' }])
+        await page.getByLabel('Treść sprawozdania').fill('Zbiórki się odbyły.')
         await expectNoHorizontalScroll(page)
     })
 })

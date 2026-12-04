@@ -26,7 +26,7 @@ Tak jest, dopóki próba jest w planowaniu. Po [otwarciu próby](/pomoc/sprawozd
 
 ## Sprawozdanie
 
-Pod wymaganiami jest **Sprawozdanie**: tekst i załączniki (zdjęcia i PDF) do tego zadania. Szczegóły w poradniku [Sprawozdania i zmiany zadań](/pomoc/sprawozdania).
+Sprawozdanie do zadania (tekst, zdjęcia i pliki PDF) pisze się w osobnej zakładce **Sprawozdanie**, gdy wszystkie zadania są zakończone albo nieudane. Szczegóły w poradniku [Sprawozdania i zmiany zadań](/pomoc/sprawozdania).
 
 ## Fragment idei
 

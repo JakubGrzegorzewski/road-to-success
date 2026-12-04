@@ -187,6 +187,32 @@
         "unreadable": "{name}: nie udało się odczytać pliku."
       }
     },
+    "reportTab": {
+      "tabsLabel": "Widok próby",
+      "tasksTab": "Zadania",
+      "reportTab": "Sprawozdanie",
+      "unlocked": "gotowe",
+      "lockedBadge": "{done} z {total}",
+      "lockedTitle": "Sprawozdanie jeszcze niedostępne",
+      "lockedRemaining": "Sprawozdanie można stworzyć dopiero, gdy wszystkie zadania są zakończone albo nieudane. Jeszcze otwarte: {list}.",
+      "lockedNoTasks": "Najpierw dodaj zadania. Sprawozdanie można stworzyć, gdy wszystkie są zakończone albo nieudane.",
+      "title": "Sprawozdanie z próby",
+      "intro": "Przy każdym zadaniu opisz, jak przebiegła jego realizacja, i dodaj zdjęcia albo pliki PDF. Wszystko zapisuje się samo i synchronizuje z połączonymi urządzeniami.",
+      "summary": "Zakończone: {completed} · Nieudane: {failed} · Napisane sprawozdania: {written} z {total}",
+      "pdfSummary": "Zakończone: {completed} · Nieudane: {failed}",
+      "taskContent": "Treść zadania",
+      "noContent": "Zadanie nie ma treści.",
+      "downloadPdf": "Pobierz sprawozdanie (PDF)",
+      "downloadZip": "Pobierz z załącznikami (ZIP)",
+      "generating": "Tworzenie pliku…",
+      "filesHint": "PDF zawiera wszystkie zadania, sprawozdania i zdjęcia.",
+      "filesHintZip": "PDF zawiera wszystkie zadania, sprawozdania i zdjęcia. ZIP zawiera ten PDF i oryginalne pliki załączników (także PDF-y) w folderach zadań.",
+      "missingFiles": "{n} załącznik nie dotarł jeszcze na to urządzenie i nie trafił do pliku. | {n} załączniki nie dotarły jeszcze na to urządzenie i nie trafiły do pliku. | {n} załączników nie dotarło jeszcze na to urządzenie i nie trafiło do pliku.",
+      "failed": "Nie udało się utworzyć pliku. Spróbuj ponownie.",
+      "filePrefix": "sprawozdanie",
+      "zipFolder": "zalaczniki",
+      "zipTask": "zadanie"
+    },
     "opening": {
       "planning": "Planowanie próby",
       "planningHint": "Zadania zmieniasz swobodnie. Po otwarciu próby każda zmiana zadania zachowa poprzednią wersję w archiwum.",
@@ -254,7 +280,6 @@
   "statusOptions": {
     "draft": "Szkic",
     "created": "Stworzone",
-    "pending": "Wysłane",
     "in_progress": "W trakcie",
     "completed": "Zakończone",
     "inCompleted": "Niezakończone",

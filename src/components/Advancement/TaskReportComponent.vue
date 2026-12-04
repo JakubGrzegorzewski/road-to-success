@@ -1,32 +1,39 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import CollaborativeTextarea from "@/components/Universal/CollaborativeTextarea.vue";
 import AttachmentListComponent from "@/components/Advancement/AttachmentListComponent.vue";
-import type { ITask } from "@/scripts/interfaces";
+import { Status, type ITask } from "@/scripts/interfaces";
+import { statusColor } from "@/scripts/statusStyle";
 
-/** The task's report ("sprawozdanie"): shared text plus any number of photos and PDFs. */
-const props = defineProps<{ task: ITask }>();
+/** One task in the report tab: the task (read only), its report text and its photos and PDFs. */
+const props = defineProps<{ task: ITask; index: number }>();
 
 const { t } = useI18n();
-const open = ref(false);
 
+const STATUS_KEYS: Record<Status, string> = {
+  [Status.DRAFT]: 'statusOptions.draft',
+  [Status.CREATED]: 'statusOptions.created',
+  [Status.IN_PROGRESS]: 'statusOptions.in_progress',
+  [Status.COMPLETED]: 'statusOptions.completed',
+  [Status.FAILED]: 'statusOptions.failed',
+};
+const statusLabel = computed(() => t(STATUS_KEYS[props.task.status]));
 const written = computed(() => props.task.report.trim().length > 0);
-const summaryMeta = computed(() => {
-  const parts = [written.value ? t('advancement.report.written') : t('advancement.report.empty')];
-  const n = props.task.attachments.length;
-  if (n > 0) parts.push(t('advancement.report.attachmentsCount', { n }, n));
-  return parts.join(' · ');
-});
 </script>
 
 <template>
-  <details class="report" :open="open" @toggle="open = ($event.target as HTMLDetailsElement).open">
-    <summary>
-      <span class="report-title">{{ t('advancement.report.title') }}</span>
-      <span class="report-meta" :class="{ done: written }">{{ summaryMeta }}</span>
-    </summary>
-    <div v-if="open" class="report-body">
+  <article :id="`sprawozdanie-zadanie-${index}`" class="task-report" :style="{ '--status-color': statusColor(task.status) }">
+    <div class="task-report-body">
+      <header class="task-report-header">
+        <span class="waypoint" aria-hidden="true">{{ index }}</span>
+        <h3 class="task-report-title">{{ t('advancement.task.task') }} {{ index }}</h3>
+        <span class="status-pill"><span class="status-dot" aria-hidden="true" />{{ statusLabel }}</span>
+        <span class="written" :class="{ done: written }">{{ written ? t('advancement.report.written') : t('advancement.report.empty') }}</span>
+      </header>
+
+      <p class="task-report-content" :class="{ empty: !task.content.trim() }">{{ task.content.trim() || t('advancement.reportTab.noContent') }}</p>
+
       <CollaborativeTextarea
           :task-id="task.id"
           field="report"
@@ -35,76 +42,107 @@ const summaryMeta = computed(() => {
       />
       <AttachmentListComponent :task="task" />
     </div>
-  </details>
+  </article>
 </template>
 
 <style scoped>
-.report {
+.task-report {
+  --status-color: var(--status-created);
+  position: relative;
+  padding: var(--space-md);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 0 12px;
+  border-left: 4px solid var(--status-color);
+  border-radius: var(--radius-card);
   background: var(--surface-raised);
 }
 
-.report[open] {
-  padding-bottom: 12px;
-}
-
-.report summary {
-  cursor: pointer;
-  min-height: var(--touch-target);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  list-style: none;
-  flex-wrap: wrap;
-}
-
-.report summary::-webkit-details-marker {
-  display: none;
-}
-
-.report summary::before {
-  content: '';
+.waypoint {
   flex: none;
-  width: 7px;
-  height: 7px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(-45deg);
-  transition: transform 0.15s ease;
-  opacity: 0.7;
-}
-
-.report[open] summary::before {
-  transform: rotate(45deg);
-}
-
-.report-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--status-color);
+  color: #fff;
   font-weight: 700;
+  font-size: var(--text-sm);
 }
 
-.report-meta {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
-.report-meta.done {
-  color: var(--status-completed);
-  font-weight: 700;
-}
-
-.report-body {
-  /* children of <details> inherit content-box from its ::details-content box otherwise */
-  box-sizing: border-box;
+.task-report-body {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .report summary::before {
-    transition: none;
+.task-report-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-height: 30px;
+}
+
+.task-report-title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--status-color) 45%, transparent);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--status-color);
+}
+
+.written {
+  margin-left: auto;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.written.done {
+  color: var(--status-completed);
+  font-weight: 700;
+}
+
+.task-report-content {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.task-report-content.empty {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+@media (max-width: 599px) {
+  .task-report {
+    padding: var(--space-sm);
+  }
+  .written {
+    margin-left: 0;
+    flex-basis: 100%;
   }
 }
 </style>

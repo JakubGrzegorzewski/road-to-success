@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "dexie": "^4.4.4",
+    "fflate": "^0.8.3",
     "lib0": "^0.2.120",
     "pdfmake": "^0.3.12",
     "qrcode": "^1.5.4",

@@ -1,23 +1,29 @@
 ---
 title: Reports and task changes
-summary: A report for every task with photos and PDF files, opening the advancement, changing a task during it and the archive of previous versions.
+summary: The Report tab with text, photos and PDF files for every task, a PDF and ZIP of the report, opening the advancement, changing a task during it and the archive of previous versions.
 category: proba
 order: 25
-keywords: [report, attachment, photo, photos, pdf, file, opening, opened, change, version, archive, history, board]
+keywords: [report, tab, closing, attachment, photo, photos, pdf, zip, file, download, opening, opened, change, version, archive, history, board]
 related: [zadania, pdf, synchronizacja, kopie-zapasowe]
 ---
 
-Every task has its own report: text and any number of attachments (photos and PDF files). After the advancement is opened, a task is changed on purpose, with “Change task”, and the previous version stays in an archive.
+The advancement report has its own tab. Every task has its part in it: text and any number of attachments (photos and PDF files). The report can be turned into a PDF or a ZIP file. After the advancement is opened, a task is changed on purpose, with “Change task”, and the previous version stays in an archive.
+
+## The Report tab {#zakladka-sprawozdanie}
+
+Below the advancement header there are two tabs: **Tasks** and **Report**. The Report tab is always visible, but it opens only when **every task is completed or failed**. Until then it shows a lock and a counter, e.g. “3 of 5” (closed tasks out of all). Choosing it shows a notification listing the tasks that are still open.
+
+When all tasks are closed, the tab shows “ready”. If someone later sets a task back, e.g. to “In progress”, the tab locks again. Written reports and attachments stay.
 
 ## A report for a task {#sprawozdanie-do-zadania}
 
-On a task card, expand **Report**. Next to its name you can see whether the report is written and how many attachments it has.
+In the **Report** tab every task has a card with its number, status and content. Below the content describe how the task went. Next to the number you can see whether the report is written.
 
-The text saves itself with every character, like the task content. Two people can write the report at the same time on two devices. The report can always be written, also after the advancement is opened, and it does not create new task versions.
+The text saves itself with every character, like the task content. Two people can write the report at the same time on two devices. Writing the report does not create new task versions.
 
 ## Attachments: photos and PDF {#zalaczniki-zdjecia-i-pdf}
 
-Choose **Add photos or PDF** and select one or more files. On a computer you can also drag files onto the report.
+Choose **Add photos or PDF** and select one or more files. On a computer you can also drag files onto the task card.
 
 - You can add **photos** (JPG, PNG, HEIC and others) and **PDF files**, up to 20 MB each. Save other files, e.g. Word documents, as PDF first.
 - Large photos are scaled down (longer side up to 2048 px), so reports sync quickly and take little space.
@@ -32,6 +38,15 @@ On the other device a new attachment appears right away; the file itself arrives
 
 > [!NOTE]
 > Attachments are also in the `.rts` [backup](/pomoc/kopie-zapasowe), so they can be moved without syncing.
+
+## The report as a file {#plik-ze-sprawozdania}
+
+At the top of the **Report** tab there are two buttons:
+
+- **Download the report (PDF)** creates the document “Advancement report”: mentee, mentor, opening date, the number of completed and failed tasks, then every task with its status, content, report, list of attachments and photos.
+- **Download with attachments (ZIP)** (when there are attachments) creates an archive with that PDF and the original attachment files in the folders `attachments/task-1`, `attachments/task-2` and so on. This is useful when PDF files were attached, because those cannot be pasted into the document.
+
+On a phone the file goes to the share menu, on a computer it is downloaded. If an attachment has not reached this device yet, the file is made without it and a note appears below the buttons.
 
 ## Opening the advancement {#otwarcie-proby}
 
@@ -62,4 +77,4 @@ When two people change the same task at the same time, both previous versions st
 
 ## Reports and versions in the PDF {#sprawozdania-i-wersje-w-pdf}
 
-In the [document preview](/pomoc/pdf#sprawozdania-i-poprzednie-wersje) tick **Include reports** to add the report texts, the list of attachments and the photos. **Previous task versions** adds the archive of changes. PDF attachments are not pasted into the document, only listed by name.
+The report has its own file (see [The report as a file](#plik-ze-sprawozdania)). It can also be added to the advancement document: in the [document preview](/pomoc/pdf#sprawozdania-i-poprzednie-wersje) tick **Include reports** to add the report texts, the list of attachments and the photos. **Previous task versions** adds the archive of changes. PDF attachments are not pasted into the document, only listed by name.

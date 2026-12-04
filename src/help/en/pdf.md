@@ -39,7 +39,7 @@ In the list layout comments sit under their task, and general and requirement no
 
 ### Reports and previous versions {#sprawozdania-i-poprzednie-wersje}
 
-**Include reports** (on by default) adds the tasks' [reports](/pomoc/sprawozdania): text, the list of attachments and the photos (two side by side). PDF attachments are only listed by name. In the list layout the report is under its task; in the table layout it is in a “Reports” section at the end.
+**Include reports** (off by default, because the report has [its own file](/pomoc/sprawozdania#plik-ze-sprawozdania)) adds the tasks' [reports](/pomoc/sprawozdania): text, the list of attachments and the photos (two side by side). PDF attachments are only listed by name. In the list layout the report is under its task; in the table layout it is in a “Reports” section at the end.
 
 **Previous task versions** appears when a task was changed after the advancement was opened, and adds the archive of changes with dates and reasons. A changed task always shows its version number and the date of the change in the PDF.
 

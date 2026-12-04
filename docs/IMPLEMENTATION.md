@@ -48,7 +48,9 @@ Wskaźnik w nagłówku i kropka na dolnym pasku, lista połączonych urządzeń 
 
 ## Faza 6 – sprawozdania, załączniki i wersje zadań
 
-Każde zadanie ma **sprawozdanie** (tekst pisany wspólnie, jak treść zadania) i dowolną liczbę **załączników** (zdjęcia i PDF). Próbę można **otworzyć** (`ranksInProgress.openedAt`). Od tej chwili treść, wymagania i fragment idei zadania zmienia się przyciskiem „Zmień zadanie”, a poprzednia wersja (z datą, autorem i powodem zmiany) trafia do archiwum. Sprawozdania, lista załączników, zdjęcia i archiwum wersji mogą trafić do PDF (dwie opcje na pasku PDF).
+Każde zadanie ma **sprawozdanie** (tekst pisany wspólnie, jak treść zadania) i dowolną liczbę **załączników** (zdjęcia i PDF). Sprawozdanie ma osobną zakładkę próby (`/stopien/:id/sprawozdanie`), która otwiera się dopiero, gdy wszystkie zadania są zakończone albo nieudane; wcześniej zakładka jest widoczna z kłódką, a próba jej otwarcia pokazuje powiadomienie z listą otwartych zadań. Z zakładki powstaje osobny plik: PDF „Sprawozdanie z próby” (ze zdjęciami) albo ZIP z tym PDF-em i oryginalnymi załącznikami (`fflate`, bez kompresji). Próbę można **otworzyć** (`ranksInProgress.openedAt`). Od tej chwili treść, wymagania i fragment idei zadania zmienia się przyciskiem „Zmień zadanie”, a poprzednia wersja (z datą, autorem i powodem zmiany) trafia do archiwum. Sprawozdania, lista załączników, zdjęcia i archiwum wersji mogą też trafić do PDF próby (dwie opcje na pasku PDF).
+
+Status „Wysłane” (`PENDING`) został usunięty. Zapisana wartość nie jest przepisywana w dokumencie (stare wersje aplikacji na innych urządzeniach mogą ją nadal ustawiać), tylko odczytywana jako „W trakcie” (`normalizeStatus`).
 
 Model w dokumencie Yjs (`src/scripts/store/doc.ts`):
 

@@ -26,7 +26,6 @@ const otherComments = computed(() => props.vm.includeComments
 const statusKey: Record<Status, string> = {
   [Status.DRAFT]: 'statusOptions.draft',
   [Status.CREATED]: 'statusOptions.created',
-  [Status.PENDING]: 'statusOptions.pending',
   [Status.IN_PROGRESS]: 'statusOptions.in_progress',
   [Status.COMPLETED]: 'statusOptions.completed',
   [Status.FAILED]: 'statusOptions.failed',

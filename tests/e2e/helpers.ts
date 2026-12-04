@@ -63,10 +63,25 @@ export const PDF_FILE = {
     ),
 }
 
-/** Opens the report of the n-th task (0-based) and attaches files to it. */
+/** Sets the status of the n-th task (0-based) in the tasks tab. */
+export async function setStatus(page: Page, status: 'Stworzone' | 'W trakcie' | 'Zakończone' | 'Nieudane', n = 0) {
+    const card = page.locator('article.task').nth(n)
+    await card.locator('.task-header [role=combobox]').click()
+    await card.getByRole('option', { name: status }).click()
+}
+
+/** Opens the report tab (every task must be completed or failed). */
+export async function openReportTab(page: Page) {
+    const tab = page.locator('.view-tab.report-tab')
+    await expect(tab).toContainText('gotowe')
+    await tab.click()
+    await expect(page).toHaveURL(/\/sprawozdanie$/)
+    await expect(page.getByRole('heading', { name: 'Sprawozdanie z próby' })).toBeVisible()
+}
+
+/** Attaches files to the report of the n-th task (0-based) in the report tab. */
 export async function attachToReport(page: Page, files: { name: string; mimeType: string; buffer: Buffer }[], n = 0) {
-    const report = page.locator('details.report').nth(n)
-    if (!(await report.evaluate((el) => (el as HTMLDetailsElement).open))) await report.locator('summary').click()
+    const report = page.locator('.task-report').nth(n)
     await report.locator('input[type=file]').setInputFiles(files)
     await expect(report.locator('.attachment')).toHaveCount(files.length)
     return report

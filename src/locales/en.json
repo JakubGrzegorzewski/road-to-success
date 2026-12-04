@@ -187,6 +187,32 @@
         "unreadable": "{name}: the file could not be read."
       }
     },
+    "reportTab": {
+      "tabsLabel": "Advancement view",
+      "tasksTab": "Tasks",
+      "reportTab": "Report",
+      "unlocked": "ready",
+      "lockedBadge": "{done} of {total}",
+      "lockedTitle": "The report is not available yet",
+      "lockedRemaining": "The report can be created only when every task is completed or failed. Still open: {list}.",
+      "lockedNoTasks": "Add tasks first. The report can be created when all of them are completed or failed.",
+      "title": "Advancement report",
+      "intro": "For every task describe how it went and add photos or PDF files. Everything saves itself and syncs with connected devices.",
+      "summary": "Completed: {completed} · Failed: {failed} · Reports written: {written} of {total}",
+      "pdfSummary": "Completed: {completed} · Failed: {failed}",
+      "taskContent": "Task content",
+      "noContent": "The task has no content.",
+      "downloadPdf": "Download the report (PDF)",
+      "downloadZip": "Download with attachments (ZIP)",
+      "generating": "Creating the file…",
+      "filesHint": "The PDF contains all tasks, reports and photos.",
+      "filesHintZip": "The PDF contains all tasks, reports and photos. The ZIP contains that PDF and the original attachment files (PDF files too) in task folders.",
+      "missingFiles": "{n} attachment has not reached this device yet and was left out of the file. | {n} attachments have not reached this device yet and were left out of the file.",
+      "failed": "The file could not be created. Please try again.",
+      "filePrefix": "report",
+      "zipFolder": "attachments",
+      "zipTask": "task"
+    },
     "opening": {
       "planning": "Planning the advancement",
       "planningHint": "Change tasks freely. Once the advancement is opened, every change of a task keeps the previous version in an archive.",
@@ -254,7 +280,6 @@
   "statusOptions": {
     "draft": "Draft",
     "created": "Created",
-    "pending": "Submitted",
     "in_progress": "In progress",
     "completed": "Completed",
     "inCompleted": "Incomplete",
