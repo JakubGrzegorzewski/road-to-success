@@ -12,8 +12,9 @@ Aplikacja do planowania i prowadzenia prób na stopnie harcerskie i instruktorsk
 - **Local-first.** Wszystkie dane są w jednym dokumencie [Yjs](https://yjs.dev) zapisanym w IndexedDB przeglądarki (`y-indexeddb`). Każde urządzenie ma pełną kopię.
 - **Synchronizacja P2P.** `y-webrtc` łączy urządzenia bezpośrednio przez WebRTC. Ruch jest szyfrowany kluczem z linku do pokoju, a link nie trafia na serwer (klucz jest w części `#…` adresu).
 - **Serwer bez danych.** Cloudflare Worker serwuje statyczną aplikację, pomaga urządzeniom się odnaleźć (`/signal`, Durable Object) i wydaje krótkotrwałe poświadczenia TURN (`/api/turn`). Niczego nie zapisuje.
-- **Kopie zapasowe.** Plik `.rts` (aktualizacja Yjs). Import scala dane, niczego nie nadpisuje.
+- **Kopie zapasowe.** Plik `.rts` (aktualizacja Yjs i pliki załączników). Import scala dane, niczego nie nadpisuje.
 - **PDF z danych.** `pdfmake` (ładowany na żądanie). Na telefonie plik trafia do arkusza udostępniania, na komputerze jest pobierany.
+- **Sprawozdania i wersje zadań.** Do każdego zadania sprawozdanie ze zdjęciami i PDF-ami. Pliki są poza dokumentem Yjs (IndexedDB adresowane SHA-256) i przechodzą między urządzeniami osobnym kanałem WebRTC. Po otwarciu próby zmiana zadania archiwizuje poprzednią wersję.
 - **Komentarze.** Uwagi opiekuna i odpowiedzi podopiecznego przy zadaniach, wymaganiach i całej próbie, z oznaczaniem „Załatwione”. Synchronizują się jak reszta danych.
 - **Pomoc.** Poradniki w Markdown (`src/help/<język>/*.md`) kompilowane do HTML przy budowaniu (`vite/helpMarkdown.ts`), z wyszukiwarką i linkami „?” na ekranach. Działają offline.
 
@@ -77,7 +78,8 @@ src/
   scripts/
     store/      Y.Doc, IndexedDB, zdarzenia, migracja z Dexie, synchronizacja kart
     database/   fasady: User, RankInProgress, Task, Comment (Yjs; TaskComment = stara nazwa) oraz Rank, Requirement (statyczny JSON)
-    sync/       pokój i link, y-webrtc, serwery ICE
+    sync/       pokój i link, y-webrtc, serwery ICE, przesyłanie plików (kanał rts-files)
+    files/      magazyn plików załączników (IndexedDB, SHA-256), zmniejszanie zdjęć, sprzątanie
     export/     kopie .rts / JSON
     pdf/        widok-model, pdfmake, przekazanie pliku (share/download)
   views/        Próby, Próba, Dodaj osobę, Synchronizacja, Dołącz, Ustawienia, Pomoc, Poradnik

@@ -37,6 +37,12 @@ A PDF is usually a document to hand in, so **comments are not included by defaul
 
 In the list layout comments sit under their task, and general and requirement notes go to a “Notes” section at the end. In the table layout all comments are in the “Notes” section at the end, with references such as “Task 2”, “Req. 5”, “General”.
 
+### Reports and previous versions {#sprawozdania-i-poprzednie-wersje}
+
+**Include reports** (on by default) adds the tasks' [reports](/pomoc/sprawozdania): text, the list of attachments and the photos (two side by side). PDF attachments are only listed by name. In the list layout the report is under its task; in the table layout it is in a “Reports” section at the end.
+
+**Previous task versions** appears when a task was changed after the advancement was opened, and adds the archive of changes with dates and reasons. A changed task always shows its version number and the date of the change in the PDF.
+
 ## Saving and sharing {#zapis-i-udostepnianie}
 
 Choose “Download PDF”. What happens next depends on the device:

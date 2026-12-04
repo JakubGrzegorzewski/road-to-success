@@ -13,13 +13,13 @@ Your data exists only on your devices. If they are all lost, or the browser dele
 
 ## Exporting a backup (.rts) {#eksport-kopii-rts}
 
-In **Settings** choose **Export backup (.rts)**. The file contains all data: people, advancements, tasks and comments. On a phone the share menu opens – save the file to Files or Drive, or mail it to yourself.
+In **Settings** choose **Export backup (.rts)**. The file contains all data: people, advancements, tasks, comments, reports and their attachments (photos and PDF files stored on this device). On a phone the share menu opens – save the file to Files or Drive, or mail it to yourself.
 
 The file name contains the date, e.g. `road-to-success-2026-10-19.rts`.
 
 ## Exporting to JSON {#eksport-do-json}
 
-**Export to JSON (read-only)** creates a text file you can open in an editor or process with a program. It contains people, advancements, tasks and comments. **It cannot be imported** – use the `.rts` file for backups.
+**Export to JSON (read-only)** creates a text file you can open in an editor or process with a program. It contains people, advancements, tasks, comments and reports (with the list of attachments but without the files themselves). **It cannot be imported** – use the `.rts` file for backups.
 
 ## Import and merging {#import-i-scalanie}
 

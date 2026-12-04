@@ -2,7 +2,7 @@
 
 Data: 2026-10-18 · Plan: [ARCHITECTURE.md](ARCHITECTURE.md)
 
-Zrobione: **fazy 1–5**. Poza zakresem, zgodnie z planem: faza 6 (załączniki) i opcjonalny „peer zawsze włączony”.
+Zrobione: **fazy 1–6** (faza 6, załączniki, razem ze sprawozdaniami i wersjami zadań – opis niżej). Poza zakresem, zgodnie z planem: opcjonalny „peer zawsze włączony”.
 
 ## Decyzje z sekcji „Do ustalenia”
 
@@ -45,6 +45,28 @@ Zrobione: **fazy 1–5**. Poza zakresem, zgodnie z planem: faza 6 (załączniki)
 ## Faza 5 – UX synchronizacji
 
 Wskaźnik w nagłówku i kropka na dolnym pasku, lista połączonych urządzeń z nazwami (awareness), nazwa urządzenia, przypomnienie o kopii (14 dni, odkładane o 3 dni) i dialog „Scal z pokojem / Zacznij od danych pokoju” przy dołączaniu z niepustymi danymi.
+
+## Faza 6 – sprawozdania, załączniki i wersje zadań
+
+Każde zadanie ma **sprawozdanie** (tekst pisany wspólnie, jak treść zadania) i dowolną liczbę **załączników** (zdjęcia i PDF). Próbę można **otworzyć** (`ranksInProgress.openedAt`). Od tej chwili treść, wymagania i fragment idei zadania zmienia się przyciskiem „Zmień zadanie”, a poprzednia wersja (z datą, autorem i powodem zmiany) trafia do archiwum. Sprawozdania, lista załączników, zdjęcia i archiwum wersji mogą trafić do PDF (dwie opcje na pasku PDF).
+
+Model w dokumencie Yjs (`src/scripts/store/doc.ts`):
+
+- `attachments: Y.Map` – metadane załącznika `{taskId, name, type, size, hash, createdAt, width?, height?}`; `hash` to SHA-256 zawartości.
+- `taskVersions: Y.Map` – zarchiwizowane wersje `{taskId, content, requirementIds, partIdea, replacedAt, reason, changedById?, changedByName?}`; numer wersji wynika z kolejności `replacedAt`.
+- `report:<taskId>` – tekst sprawozdania jako **główny** `Y.Text` dokumentu.
+
+Wszystko to leży na najwyższym poziomie dokumentu, a nie w zagnieżdżonych kontenerach zadania. Zagnieżdżony `Y.Array`/`Y.Text` utworzony leniwie na dwóch urządzeniach offline to dwa różne obiekty pod tym samym kluczem – po scaleniu jeden z nich (z całą zawartością) przegrywa. Typy główne są identyfikowane nazwą, więc scalają się zawsze (test `tests/unit/reports.test.ts`).
+
+**Pliki nie są w dokumencie Yjs.** `y-webrtc` wysyła cały stan w jednej wiadomości, a Chrome odrzuca wiadomości kanału danych powyżej 256 KB (y-webrtc połyka ten błąd i synchronizacja po cichu staje). Dlatego:
+
+- bajty leżą w osobnej bazie IndexedDB `road-to-success-files`, adresowanej hashem (`src/scripts/files/fileStore.ts`); ten sam plik w dwóch zadaniach jest zapisany raz;
+- zdjęcia są przed zapisem zmniejszane do 2048 px i zapisywane jako JPEG (`prepareFile.ts`), limit pliku to 20 MB;
+- urządzenia wymieniają brakujące pliki osobnym kanałem `rts-files` (`src/scripts/sync/fileSync.ts`, `fileTransfer.ts`): kanał jest negocjowany (`negotiated: true, id: 1001`) na tym samym `RTCPeerConnection`, które otworzył y-webrtc, więc nie wymaga dodatkowej sygnalizacji ani renegocjacji i jest chroniony tym samym DTLS co reszta danych. Pliki płyną w kawałkach po 16 KB z kontrolą zapełnienia bufora, a odbiorca sprawdza hash przed zapisem;
+- „sprzątacz” (`attachments.ts`) usuwa z urządzenia plik, do którego nie odwołuje się już żaden załącznik;
+- kopia `.rts` w wersji 2 zawiera pliki (wersja 1 bez plików jest nadal zapisywana, gdy nie ma załączników, i nadal da się ją wczytać); eksport JSON zawiera sprawozdania, listę załączników (z hashem) i poprzednie wersje, bez samych plików.
+
+Odstępstwo od planu: bloby **nie są osobno szyfrowane** na urządzeniu – tak samo jak dokument Yjs w IndexedDB. W transmisji chroni je DTLS połączenia, którego odciski są wymieniane przez sygnalizację zaszyfrowaną kluczem pokoju. Miniatury robi przeglądarka z pełnego (zmniejszonego) zdjęcia.
 
 ## Odstępstwa od planu (i dlaczego)
 

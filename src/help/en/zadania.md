@@ -4,7 +4,7 @@ summary: Adding tasks, writing together on two devices, requirements and parts o
 category: proba
 order: 20
 keywords: [task, content, requirement, idea, part, selecting, order, delete, writing]
-related: [statusy, komentarze, proba]
+related: [sprawozdania, statusy, komentarze, proba]
 ---
 
 A task is one thing the mentee will do in the advancement, e.g. “I will run a series of meetings about the Scout Law”. Every task has content, a [status](/pomoc/statusy), assigned requirements and a part of the rank idea.
@@ -21,6 +21,12 @@ Type the content into the large text field. It saves itself with every keystroke
 
 > [!NOTE]
 > The content can be written **on two devices at the same time**, e.g. the mentee on a phone and the mentor on a computer. Changes are merged character by character and nothing is overwritten, even when one device was offline for a while.
+
+This holds while the advancement is being planned. After [opening the advancement](/pomoc/sprawozdania#otwarcie-proby) a task is changed with “Change task” and the previous version goes to the archive.
+
+## Report {#sprawozdanie}
+
+Below the requirements there is the **Report**: text and attachments (photos and PDF files) for this task. Details in the guide [Reports and changing tasks](/pomoc/sprawozdania).
 
 ## Part of the idea {#fragment-idei}
 
@@ -46,4 +52,4 @@ Tasks are numbered in the order they were added: “Task 1”, “Task 2” and 
 
 ## Deleting a task {#usuwanie-zadania}
 
-At the bottom of the card there is “Delete task”. After confirmation the task disappears together with its comments – also on connected devices.
+At the bottom of the card there is “Delete task”. After confirmation the task disappears together with its comments, report, attachments and previous versions – also on connected devices.
