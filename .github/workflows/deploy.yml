@@ -2,7 +2,8 @@ name: CI & deploy (Cloudflare)
 
 on:
   push:
-    # main → production, dev → dev site (env.dev in wrangler.jsonc)
+    # tests run on main and dev; the sites themselves are deployed by Cloudflare Workers Builds
+    # (main → road-to-success, dev → road-to-success-dev, see wrangler.jsonc)
     branches: [ main, dev ]
   pull_request:
 
@@ -51,13 +52,11 @@ jobs:
 
   deploy:
     needs: test
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      # empty = production Worker; "dev" = road-to-success-dev on the dev domain
-      WRANGLER_ENV: ${{ github.ref == 'refs/heads/dev' && 'dev' || '' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -72,7 +71,8 @@ jobs:
 
       - name: Deploy (static app + Worker + Durable Object)
         if: env.CLOUDFLARE_API_TOKEN != ''
-        run: npx wrangler deploy --env="$WRANGLER_ENV"
+        # --env="" = the top-level (production) Worker, not env.dev
+        run: npx wrangler deploy --env=""
 
       - name: Cloudflare credentials missing
         if: env.CLOUDFLARE_API_TOKEN == ''

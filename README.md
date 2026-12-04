@@ -51,14 +51,16 @@ npx wrangler login
 npm run deploy                     # vite build + wrangler deploy (produkcja)
 ```
 
-GitHub Actions (`.github/workflows/deploy.yml`) na każdym pushu i PR uruchamia typecheck, testy, build, test Workera i E2E. Po pushu do `main` wdraża aplikację, jeśli repozytorium ma sekrety `CLOUDFLARE_API_TOKEN` i `CLOUDFLARE_ACCOUNT_ID`.
+GitHub Actions (`.github/workflows/deploy.yml`) na każdym pushu do `main` i `dev` oraz na każdym PR uruchamia typecheck, testy, build, test Workera i E2E. Po pushu do `main` może też wdrożyć aplikację, jeśli repozytorium ma sekrety `CLOUDFLARE_API_TOKEN` i `CLOUDFLARE_ACCOUNT_ID` (obecnie wdraża Workers Builds, więc tych sekretów nie ma).
 
-### Wersja deweloperska (`dev.site.com`)
+### Wersja deweloperska (`dev.grzegorzewski.app`)
 
-Push do gałęzi `dev` wdraża osobny Worker `road-to-success-dev` (środowisko `env.dev` w `wrangler.jsonc`) pod domeną `dev.site.com`. Ma własny Durable Object i limit zapytań, więc nie miesza się z produkcją. Domena musi należeć do strefy na koncie Cloudflare, a nazwa `dev` nie może mieć już rekordu CNAME (rekord DNS i certyfikat Cloudflare tworzy sam przy wdrożeniu). Token API najprościej utworzyć z szablonu „Edit Cloudflare Workers” z dostępem do tej strefy.
+Produkcję (`grzegorzewski.app`) wdraża Cloudflare Workers Builds z gałęzi `main` (Worker `road-to-success`). Wersję deweloperską wdraża tak samo osobny Worker `road-to-success-dev` (środowisko `env.dev` w `wrangler.jsonc`) z gałęzi `dev`. Ma własny Durable Object i limit zapytań, więc nie miesza się z produkcją. Domenę `dev.grzegorzewski.app` (rekord DNS i certyfikat) Cloudflare tworzy sam przy wdrożeniu.
+
+Ustawienia Workera `road-to-success-dev` w Cloudflare (Settings → Build): repozytorium to samo co produkcja, gałąź produkcyjna `dev`, polecenie budowania `npm run build`, polecenie wdrożenia `npx wrangler deploy --env dev`, buildy dla innych gałęzi wyłączone.
 
 ```bash
-npm run deploy:dev                                # ręcznie, bez GitHub Actions
+npm run deploy:dev                               # ręcznie, z własnego komputera (npx wrangler login)
 npx wrangler secret put TURN_KEY_ID --env dev    # sekrety TURN ustawia się osobno dla dev
 ```
 
