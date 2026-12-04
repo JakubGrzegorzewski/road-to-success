@@ -3,6 +3,7 @@ import { useI18n } from "vue-i18n";
 import type { AdvancementViewModel } from "@/scripts/pdf/advancementViewModel";
 import { Status } from "@/scripts/interfaces";
 import ReportCommentsComponent from "@/components/Advancement/ReportCommentsComponent.vue";
+import ReportPreviewComponent from "@/components/Advancement/ReportPreviewComponent.vue";
 import { computed } from "vue";
 
 /** Screen preview of the "task list" document (same data as the PDF). */
@@ -11,7 +12,8 @@ const props = defineProps<{
   rankIcon?: string,
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const date = (ts: number) => new Date(ts).toLocaleDateString(locale.value, { year: 'numeric', month: 'short', day: 'numeric' });
 
 /** General and requirement comments go after the tasks (task comments sit under their task). */
 const otherComments = computed(() => props.vm.includeComments
@@ -24,7 +26,6 @@ const otherComments = computed(() => props.vm.includeComments
 const statusKey: Record<Status, string> = {
   [Status.DRAFT]: 'statusOptions.draft',
   [Status.CREATED]: 'statusOptions.created',
-  [Status.PENDING]: 'statusOptions.pending',
   [Status.IN_PROGRESS]: 'statusOptions.in_progress',
   [Status.COMPLETED]: 'statusOptions.completed',
   [Status.FAILED]: 'statusOptions.failed',
@@ -38,6 +39,7 @@ const statusKey: Record<Status, string> = {
         <h1>{{ vm.rank.fullName }}</h1>
         <div><strong>{{ t('advancement.mentee') }}:</strong> {{ vm.menteeName || '—' }}</div>
         <div><strong>{{ t('advancement.mentor') }}:</strong> {{ vm.mentorName || '—' }}</div>
+        <div v-if="vm.openedAt"><strong>{{ t('pdf.openedOn') }}:</strong> {{ date(vm.openedAt) }}</div>
       </div>
 
       <article class="rank-idea">
@@ -53,6 +55,7 @@ const statusKey: Record<Status, string> = {
             <strong>{{ t('advancement.task.task') }} {{ task.index }}</strong>
             <span class="status">{{ t(statusKey[task.status]) }}</span>
           </div>
+          <p v-if="task.version > 1 && task.revisedAt" class="version-note">{{ t('pdf.versionNote', { n: task.version, date: date(task.revisedAt) }) }}</p>
           <p class="task-text">{{ task.content || '—' }}</p>
 
           <div v-if="task.ideaFragments.length > 0" class="task-row">
@@ -67,6 +70,20 @@ const statusKey: Record<Status, string> = {
                 <strong>{{ requirement.label }}.</strong> {{ requirement.content }}
               </div>
               <span v-if="task.requirements.length === 0">—</span>
+            </div>
+          </div>
+
+          <div v-if="vm.includeReports && (task.report || task.attachments.length > 0)" class="task-row">
+            <strong>{{ t('pdf.report') }}:</strong>
+            <ReportPreviewComponent :task="task" />
+          </div>
+
+          <div v-if="vm.includeHistory && task.versions.length > 0" class="task-row">
+            <strong>{{ t('pdf.versions') }}:</strong>
+            <div v-for="v in [...task.versions].reverse()" :key="v.number" class="old-version">
+              <span class="version-note">{{ t('pdf.previousVersion', { n: v.number, date: date(v.replacedAt) }) }}<template v-if="v.changedByName"> · {{ v.changedByName }}</template></span>
+              <span v-if="v.reason" class="version-reason">{{ t('pdf.reason') }}: {{ v.reason }}</span>
+              <span class="version-text">{{ v.content.trim() || '—' }}</span>
             </div>
           </div>
 
@@ -157,6 +174,31 @@ h1 {
 
 .task-row {
   margin-bottom: 12px;
+}
+
+.version-note {
+  margin: 2px 0 0;
+  font-size: 0.85em;
+  color: #475569;
+}
+
+.old-version {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 8px;
+  padding-left: 10px;
+  border-left: 2px solid #cbd5e1;
+  font-size: 0.92em;
+}
+
+.version-reason {
+  font-size: 0.92em;
+}
+
+.version-text {
+  white-space: pre-wrap;
+  color: #334155;
 }
 .task-row:last-child {
   margin-bottom: 0;

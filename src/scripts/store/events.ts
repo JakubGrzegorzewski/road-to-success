@@ -1,12 +1,14 @@
 import type * as Y from 'yjs'
 import { eventBus, ITypesEnum } from '@/scripts/eventBus'
-import type { DataMapName } from './doc'
+import { REPORT_PREFIX, type DataMapName } from './doc'
 
 const MAP_TO_TYPE: Record<DataMapName, ITypesEnum> = {
     people: ITypesEnum.EUser,
     ranksInProgress: ITypesEnum.ERankInProgress,
     tasks: ITypesEnum.ETask,
     comments: ITypesEnum.ETaskComment,
+    attachments: ITypesEnum.ETask,
+    taskVersions: ITypesEnum.ETask,
 }
 
 /**
@@ -36,7 +38,22 @@ export function startEventBridge(doc: Y.Doc, delayMs = 50): () => void {
         return () => map.unobserveDeep(handler)
     })
 
+    // reports are root-level texts named report:<taskId>
+    const onTransaction = (tr: Y.Transaction) => {
+        for (const type of tr.changed.keys()) {
+            if (type._item !== null) continue
+            for (const [name, root] of doc.share) {
+                if (root === type && name.startsWith(REPORT_PREFIX)) {
+                    pending.add(ITypesEnum.ETask)
+                    if (timer === undefined) timer = setTimeout(flush, delayMs)
+                }
+            }
+        }
+    }
+    doc.on('afterTransaction', onTransaction)
+
     return () => {
+        doc.off('afterTransaction', onTransaction)
         unsubscribers.forEach((u) => u())
         if (timer !== undefined) clearTimeout(timer)
         pending.clear()

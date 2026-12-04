@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type * as Y from 'yjs'
-import { Task } from '@/scripts/database/Task'
+import { Task, type TaskTextField } from '@/scripts/database/Task'
 import { LOCAL_ORIGIN } from '@/scripts/store/doc'
 import { applyStringToYText, transformPosition } from '@/scripts/store/yText'
 
 /**
- * Textarea bound to the task's shared Y.Text: every keystroke is applied as a minimal text
- * change, and changes from other devices are merged in while keeping the caret in place.
+ * Textarea bound to a shared Y.Text of the task (its content or its report): every keystroke is
+ * applied as a minimal text change, and changes from other devices are merged in while keeping
+ * the caret in place.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   taskId: string
+  field?: TaskTextField
   placeholder?: string
   label?: string
-}>()
+}>(), { field: 'content' })
 
 const el = ref<HTMLTextAreaElement | null>(null)
 let ytext: Y.Text | undefined
@@ -29,6 +31,7 @@ function autoGrow() {
 function onInput() {
   if (!el.value || composing) return
   if (ytext) applyStringToYText(ytext, el.value.value, LOCAL_ORIGIN)
+  else if (props.field === 'report') void Task.setReport(props.taskId, el.value.value)
   else void Task.setContent(props.taskId, el.value.value)
   autoGrow()
 }
@@ -54,14 +57,14 @@ const observer = (event: Y.YTextEvent, transaction: Y.Transaction) => {
 
 function bind() {
   ytext?.unobserve(observer)
-  ytext = Task.contentText(props.taskId)
+  ytext = Task.sharedText(props.taskId, props.field)
   if (el.value) el.value.value = ytext?.toString() ?? ''
   ytext?.observe(observer)
   void nextTick(autoGrow)
 }
 
 onMounted(bind)
-watch(() => props.taskId, bind)
+watch(() => [props.taskId, props.field], bind)
 onBeforeUnmount(() => ytext?.unobserve(observer))
 </script>
 

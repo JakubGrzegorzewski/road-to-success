@@ -25,6 +25,24 @@ export interface RequirementRow {
     comments: CommentRow[];
 }
 
+export interface AttachmentRow {
+    id: string;
+    name: string;
+    type: string;
+    size: number;
+    hash: string;
+}
+
+export interface VersionRow {
+    number: number;
+    content: string;
+    ideaFragments: string[];
+    requirements: { id: number; label: string; content: string }[];
+    replacedAt: number;
+    reason: string;
+    changedByName: string;
+}
+
 export interface TaskRow {
     id: string;
     index: number;
@@ -33,6 +51,15 @@ export interface TaskRow {
     ideaFragments: string[];
     requirements: { id: number; label: string; content: string }[];
     comments: CommentRow[];
+    /** Current version number (1 when the task was never changed after opening). */
+    version: number;
+    /** When the current version replaced the previous one. */
+    revisedAt: number | null;
+    /** Empty unless reports were requested. */
+    report: string;
+    attachments: AttachmentRow[];
+    /** Previous versions, oldest first; empty unless requested. */
+    versions: VersionRow[];
 }
 
 /** Everything a report needs, independent of how it is rendered (screen preview or PDF). */
@@ -56,6 +83,12 @@ export interface AdvancementViewModel {
     includeComments: boolean;
     /** "Uwagi ogólne" (comments on the advancement itself). */
     generalComments: CommentRow[];
+    /** When the advancement was opened, null while it is planned. */
+    openedAt: number | null;
+    /** False when reports were not requested (the rows then have empty `report`/`attachments`). */
+    includeReports: boolean;
+    /** False when previous versions were not requested. */
+    includeHistory: boolean;
     generatedAt: Date;
 }
 
@@ -71,6 +104,10 @@ export interface AdvancementViewModelInput {
     /** People for author names (falls back to the name stored with the comment). */
     people?: readonly IUser[];
     commentScope?: CommentScope;
+    /** Put the tasks' reports and attachment lists into the report. */
+    includeReports?: boolean;
+    /** Put the tasks' previous versions into the report. */
+    includeHistory?: boolean;
     now?: Date;
 }
 
@@ -84,6 +121,10 @@ export function buildAdvancementViewModel(input: AdvancementViewModelInput): Adv
     const labels = new Map(requirements.map((r) => [r.id, requirementLabel(r, requirements)]))
 
     const includeComments = input.comments !== undefined
+    const includeReports = input.includeReports === true
+    const includeHistory = input.includeHistory === true
+    const requirementRows = (ids: readonly number[]) =>
+        requirements.filter((r) => ids.includes(r.id)).map((r) => ({ id: r.id, label: labels.get(r.id) ?? r.number, content: r.content }))
     const names = new Map((input.people ?? []).map((p) => [p.id, p.fullName.trim()]))
     const groups = groupByTarget(
         (input.comments ?? []).filter((c) => c.rankInProgressId === rankInProgress.id && (input.commentScope !== 'open' || !c.resolved)),
@@ -128,13 +169,31 @@ export function buildAdvancementViewModel(input: AdvancementViewModelInput): Adv
             content: t.content,
             status: t.status,
             ideaFragments: taskIdeaFragments(t, rank.idea),
-            requirements: requirements
-                .filter((r) => t.requirementIds.includes(r.id))
-                .map((r) => ({ id: r.id, label: labels.get(r.id) ?? r.number, content: r.content })),
+            requirements: requirementRows(t.requirementIds),
             comments: rows(`task:${t.id}`),
+            version: (t.versions?.length ?? 0) + 1,
+            revisedAt: t.revisedAt ?? null,
+            report: includeReports ? (t.report ?? '').trim() : '',
+            attachments: includeReports
+                ? (t.attachments ?? []).map((a) => ({ id: a.id, name: a.name, type: a.type, size: a.size, hash: a.hash }))
+                : [],
+            versions: includeHistory
+                ? (t.versions ?? []).map((v) => ({
+                      number: v.number,
+                      content: v.content,
+                      ideaFragments: taskIdeaFragments(v, rank.idea),
+                      requirements: requirementRows(v.requirementIds),
+                      replacedAt: v.replacedAt,
+                      reason: v.reason,
+                      changedByName: v.changedByName ?? '',
+                  }))
+                : [],
         })),
         includeComments,
         generalComments: rows('adv'),
+        openedAt: rankInProgress.openedAt ?? null,
+        includeReports,
+        includeHistory,
         generatedAt: input.now ?? new Date(),
     }
 }

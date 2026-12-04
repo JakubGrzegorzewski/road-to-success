@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { addTask, createFirstAdvancement } from './helpers'
+import { unzipSync } from 'fflate'
+import { addTask, attachToReport, createFirstAdvancement, openReportTab, PDF_FILE, PHOTO, setStatus } from './helpers'
 
 test('backup exported in one browser merges into another', async ({ browser }) => {
     const first = await browser.newContext()
@@ -42,4 +43,92 @@ test('preview shows the requirement table on wide screens', async ({ page }) => 
     await expect(page.locator('table.matrix-table tbody tr').first()).toContainText('Zbiórka')
     await page.getByRole('radio', { name: 'Lista zadań' }).click()
     await expect(page.getByText('Zadanie 1')).toBeVisible()
+})
+
+test('a task changed after opening keeps its old version, the report opens once every task is closed', async ({ page }) => {
+    await createFirstAdvancement(page)
+    await addTask(page, 'Poprowadzę zbiórkę zastępu.')
+
+    // open the advancement: the task becomes read-only and is changed on purpose
+    await page.getByRole('button', { name: 'Otwórz próbę' }).click()
+    await page.locator('.modal-card').getByRole('button', { name: 'Otwórz próbę' }).click()
+    await expect(page.getByText(/^Próba otwarta/)).toBeVisible()
+    await expect(page.locator('.task-text')).toHaveText('Poprowadzę zbiórkę zastępu.')
+    await page.getByRole('button', { name: 'Zmień zadanie' }).click()
+    await page.locator('textarea.draft-text').fill('Poprowadzę dwie zbiórki zastępu.')
+    await page.getByPlaceholder('np. zgoda kapituły').fill('Zgoda kapituły')
+    await page.getByRole('button', { name: 'Zapisz zmianę' }).click()
+    await expect(page.locator('.task-text')).toHaveText('Poprowadzę dwie zbiórki zastępu.')
+    await expect(page.locator('.version-pill')).toHaveText('Wersja 2')
+    await page.getByText('Poprzednie wersje (1)').click()
+    await expect(page.locator('.task-version')).toContainText('Poprowadzę zbiórkę zastępu.')
+    await expect(page.locator('.task-version')).toContainText('Powód zmiany: Zgoda kapituły')
+
+    // the report tab is always there, but locked until every task is completed or failed
+    await expect(page.locator('.view-tab.report-tab')).toContainText('0 z 1')
+    await page.locator('.view-tab.report-tab').click()
+    await expect(page.getByRole('status').filter({ hasText: 'Sprawozdanie jeszcze niedostępne' })).toContainText('Jeszcze otwarte: Zadanie 1.')
+    await expect(page).not.toHaveURL(/sprawozdanie/)
+    // no "Wysłane" status any more
+    await page.locator('.task-header [role=combobox]').click()
+    await expect(page.locator('article.task').getByRole('option')).toHaveText(['Stworzone', 'W trakcie', 'Zakończone', 'Nieudane'])
+    await page.keyboard.press('Escape')
+    await setStatus(page, 'Zakończone')
+    await expect(page.locator('.view-tab.report-tab')).toContainText('gotowe')
+    await openReportTab(page)
+    await expect(page.locator('.task-report')).toContainText('Poprowadzę dwie zbiórki zastępu.')
+
+    // report: text + attachments, kept after a reload (files live in IndexedDB on the device)
+    const report = await attachToReport(page, [PHOTO, PDF_FILE])
+    await report.getByLabel('Treść sprawozdania').fill('Zbiórka odbyła się 12 listopada.')
+    await expect(report.locator('.written')).toHaveText('napisane')
+    await page.reload()
+    await expect(page.getByLabel('Treść sprawozdania')).toHaveValue('Zbiórka odbyła się 12 listopada.')
+    await expect(page.locator('.attachment img')).toHaveAttribute('src', /^blob:/)
+    await expect(page.locator('.attachment').nth(1)).toContainText('konspekt.pdf')
+    await page.locator('.attachment button.thumb').click()
+    await expect(page.locator('.lightbox img')).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    // unsupported files are refused with a message
+    await page.locator('.task-report input[type=file]').setInputFiles({ name: 'plan.docx', mimeType: 'application/msword', buffer: Buffer.from('x') })
+    await expect(page.getByRole('alert')).toContainText('plan.docx: można dodać tylko zdjęcia i pliki PDF.')
+
+    // the report as files: a PDF, and a ZIP with that PDF and the original attachments
+    const [pdfDownload] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Pobierz sprawozdanie (PDF)' }).click()])
+    expect(pdfDownload.suggestedFilename()).toBe('sprawozdanie-przewodnik-pwd-jan-kowalski-ho.pdf')
+    const reportPdf = await readFile((await pdfDownload.path())!)
+    expect(reportPdf.subarray(0, 5).toString()).toBe('%PDF-')
+    const [zipDownload] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Pobierz z załącznikami (ZIP)' }).click()])
+    expect(zipDownload.suggestedFilename()).toBe('sprawozdanie-przewodnik-pwd-jan-kowalski-ho.zip')
+    const zip = unzipSync(new Uint8Array(await readFile((await zipDownload.path())!)))
+    expect(Object.keys(zip).sort()).toEqual([
+        'sprawozdanie-przewodnik-pwd-jan-kowalski-ho.pdf',
+        'zalaczniki/zadanie-1/konspekt.pdf',
+        'zalaczniki/zadanie-1/zbiorka.png',
+    ])
+    expect(Buffer.from(zip['zalaczniki/zadanie-1/konspekt.pdf']!)).toEqual(PDF_FILE.buffer)
+
+    // reopening a task locks the report again (nothing is lost)
+    await page.locator('.view-tab.tasks-tab').click()
+    await setStatus(page, 'W trakcie')
+    await page.goto(page.url() + '/sprawozdanie')
+    await expect(page.getByRole('status').filter({ hasText: 'Sprawozdanie jeszcze niedostępne' })).toBeVisible()
+    await expect(page).not.toHaveURL(/sprawozdanie$/)
+    await setStatus(page, 'Nieudane')
+
+    // the advancement PDF can still include the reports and the previous version
+    await page.getByRole('button', { name: 'Podgląd dokumentu' }).click()
+    await page.getByRole('radio', { name: 'Lista zadań' }).click()
+    await page.getByLabel('Dołącz sprawozdania').check()
+    await page.getByLabel('Poprzednie wersje zadań').check()
+    const preview = page.locator('#print-capture-target')
+    await expect(preview).toContainText('Zbiórka odbyła się 12 listopada.')
+    await expect(preview).toContainText('konspekt.pdf')
+    await expect(preview).toContainText('Wersja 1 (zastąpiona')
+    await expect(preview.locator('.photos img')).toHaveCount(1)
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Pobierz PDF' }).click()])
+    const pdf = await readFile((await download.path())!)
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
+    expect(pdf.length).toBeGreaterThan(20_000)
 })

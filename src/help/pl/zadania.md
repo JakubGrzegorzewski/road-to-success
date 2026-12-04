@@ -4,7 +4,7 @@ summary: Dodawanie zadań, wspólne pisanie z dwóch urządzeń, wymagania i fra
 category: proba
 order: 20
 keywords: [zadanie, treść, wymaganie, idea, fragment, zaznaczanie, kolejność, usuwanie, pisanie]
-related: [statusy, komentarze, proba]
+related: [sprawozdania, statusy, komentarze, proba]
 ---
 
 Zadanie to jedna rzecz, którą podopieczny zrobi w ramach próby, np. „Poprowadzę cykl zbiórek o Prawie Harcerskim”. Każde zadanie ma treść, [status](/pomoc/statusy), przypisane wymagania i fragment idei stopnia.
@@ -21,6 +21,12 @@ Wpisz treść w dużym polu tekstowym. Zapisuje się sama, przy każdym znaku �
 
 > [!NOTE]
 > Treść można pisać **jednocześnie na dwóch urządzeniach**, np. podopieczny na telefonie, a opiekun na komputerze. Zmiany łączą się znak po znaku i nic nie jest nadpisywane, także gdy jedno z urządzeń było chwilę offline.
+
+Tak jest, dopóki próba jest w planowaniu. Po [otwarciu próby](/pomoc/sprawozdania#otwarcie-proby) zadanie zmienia się przyciskiem „Zmień zadanie”, a poprzednia wersja trafia do archiwum.
+
+## Sprawozdanie
+
+Sprawozdanie do zadania (tekst, zdjęcia i pliki PDF) pisze się w osobnej zakładce **Sprawozdanie**, gdy wszystkie zadania są zakończone albo nieudane. Szczegóły w poradniku [Sprawozdania i zmiany zadań](/pomoc/sprawozdania).
 
 ## Fragment idei
 
@@ -46,4 +52,4 @@ Zadania mają numery w kolejności dodania: „Zadanie 1”, „Zadanie 2” itd
 
 ## Usuwanie zadania
 
-Na dole karty jest „Usuń zadanie”. Po potwierdzeniu zadanie znika razem ze swoimi komentarzami – także na połączonych urządzeniach.
+Na dole karty jest „Usuń zadanie”. Po potwierdzeniu zadanie znika razem ze swoimi komentarzami, sprawozdaniem, załącznikami i poprzednimi wersjami – także na połączonych urządzeniach.

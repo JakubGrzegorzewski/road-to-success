@@ -19,7 +19,7 @@ related: [pierwsze-kroki, proba]
 
 **Task** – one thing to do in the advancement, with a status, requirements and a part of the idea. See [Tasks](/pomoc/zadania).
 
-**Status** – the stage of work on a task: created, in progress, submitted, completed, failed. See [Task statuses](/pomoc/statusy).
+**Status** – the stage of work on a task: created, in progress, completed, failed. See [Task statuses](/pomoc/statusy).
 
 **Mentor (opiekun)** – the person running the advancement, who leaves notes and assesses tasks.
 

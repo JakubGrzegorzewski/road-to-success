@@ -50,7 +50,6 @@ Statusy zadań (punkt na szlaku, pasek na karcie, pigułka statusu):
 |---|---|
 | Stworzone | `#6B7B83` |
 | W trakcie | `#1F7FB3` |
-| Oczekujące | `#C98A0B` |
 | Zakończone | `#15865B` |
 | Nieudane | `#C8372D` |
 

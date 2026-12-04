@@ -10,13 +10,15 @@ import AsSimpleAdvancementComponent from "@/components/Advancement/AsSimpleAdvan
 import AsTableAdvancementComponent from "@/components/Advancement/AsTableAdvancementComponent.vue";
 import EyeIconComponent from "@/components/Universal/Icons/EyeIconComponent.vue";
 import TrailProgressComponent from "@/components/Advancement/TrailProgressComponent.vue";
+import AdvancementReportComponent from "@/components/Advancement/AdvancementReportComponent.vue";
+import ToastComponent from "@/components/Universal/ToastComponent.vue";
 import HelpLink from "@/components/Universal/HelpLink.vue";
 import CommentButton from "@/components/Comments/CommentButton.vue";
 import CommentSheet from "@/components/Comments/CommentSheet.vue";
 import CommentsSummary from "@/components/Comments/CommentsSummary.vue";
 import GeneralComments from "@/components/Comments/GeneralComments.vue";
 import { anchorIdFor, COMMENTS_CONTEXT, keyFromHash, type CommentsContext } from "@/components/Comments/commentsContext";
-import { Status, type IComment, type IRankInProgress, type ITask, type IUser } from "@/scripts/interfaces.ts";
+import { isClosedStatus, Status, type IComment, type IRankInProgress, type ITask, type IUser } from "@/scripts/interfaces.ts";
 import { ITypesEnum } from "@/scripts/eventBus";
 import { Rank } from "@/scripts/database/Rank.ts";
 import { RankInProgress } from "@/scripts/database/RankInProgress.ts";
@@ -32,6 +34,7 @@ import { buildAdvancementPdf, loadPdfMake, pdfFileName, type PdfLabels, type Pdf
 import type { CommentScope } from "@/scripts/pdf/advancementViewModel";
 import { deliverPdf } from "@/scripts/pdf/deliverPdf";
 import { useDbUpdates, useLayout } from "@/scripts/composables";
+import { getFile } from "@/scripts/files/fileStore";
 
 const { t, locale } = useI18n();
 const router = useRouter();
@@ -40,6 +43,8 @@ const { isMobile } = useLayout();
 
 const props = defineProps<{
   id: string,
+  /** The report tab (/stopien/:id/sprawozdanie); default: tasks. */
+  tab?: 'report',
 }>();
 
 // ---------------------------------------------------------------- data
@@ -253,10 +258,84 @@ function setPerson(field: 'personId' | 'mentorId', id: string) {
 const setMentee = (id: string) => setPerson('personId', id);
 const setMentor = (id: string) => setPerson('mentorId', id);
 
+// ---------------------------------------------------------------- opening the advancement
+/** yyyy-mm-dd while the "open" dialog is shown. */
+const openingDate = ref<string | null>(null);
+const confirmUndoOpening = ref(false);
+const longDate = (ts: number) => new Date(ts).toLocaleDateString(locale.value, { year: 'numeric', month: 'long', day: 'numeric' });
+
+function isoDay(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function startOpening() {
+  openingDate.value = isoDay(new Date());
+}
+
+async function confirmOpening() {
+  const value = openingDate.value;
+  if (!rankInProgress.value || !value) return;
+  const [y, m, d] = value.split('-').map(Number);
+  // the chosen day, at noon local time (stable across time zones of the synced devices)
+  await RankInProgress.setOpened(rankInProgress.value.id, new Date(y!, (m ?? 1) - 1, d ?? 1, 12).getTime());
+  openingDate.value = null;
+}
+
+async function undoOpening() {
+  if (rankInProgress.value) await RankInProgress.setOpened(rankInProgress.value.id, null);
+  confirmUndoOpening.value = false;
+}
+
 async function addTask() {
   if (!rankInProgress.value) return;
   await Task.add(rankInProgress.value.id);
 }
+
+// ---------------------------------------------------------------- tabs: tasks / report
+/** Tasks that are neither completed nor failed (with their numbers). */
+const openTasks = computed(() =>
+    tasks.value.flatMap((task, i) => (isClosedStatus(task.status) ? [] : [i + 1])));
+const closedCount = computed(() => tasks.value.length - openTasks.value.length);
+/** The report can be written once every task is completed or failed. */
+const reportUnlocked = computed(() => tasks.value.length > 0 && openTasks.value.length === 0);
+const showReport = computed(() => props.tab === 'report' && reportUnlocked.value);
+const lockedToast = ref<{ title: string; message: string } | null>(null);
+
+function lockedMessage(): { title: string; message: string } {
+  if (tasks.value.length === 0) return { title: t('advancement.reportTab.lockedTitle'), message: t('advancement.reportTab.lockedNoTasks') };
+  const list = openTasks.value.map(n => `${t('advancement.task.task')} ${n}`).join(', ');
+  return {
+    title: t('advancement.reportTab.lockedTitle'),
+    message: t('advancement.reportTab.lockedRemaining', { list }),
+  };
+}
+
+async function openReportTab() {
+  // a status changed a moment ago may not have reached this view yet
+  if (!reportUnlocked.value) tasks.value = await Task.getByRankInProgressId(props.id);
+  if (!reportUnlocked.value) {
+    lockedToast.value = lockedMessage();
+    return;
+  }
+  lockedToast.value = null;
+  if (props.tab !== 'report') void router.push({ name: 'AdvancementReport', params: { id: props.id } });
+}
+
+function openTasksTab() {
+  if (props.tab === 'report') void router.push({ name: 'Advancement', params: { id: props.id } });
+}
+
+// a link to the report (or a task reopened on another device) while it is locked: back to tasks
+watch([() => props.tab, reportUnlocked, state], () => {
+  if (state.value !== 'ready' || props.tab !== 'report' || reportUnlocked.value) return;
+  lockedToast.value = lockedMessage();
+  void router.replace({ name: 'Advancement', params: { id: props.id } });
+}, { immediate: true });
+
+watch(showReport, report => {
+  if (report) isPdfHidden.value = true;
+});
 
 // ---------------------------------------------------------------- preview & PDF
 const isPdfHidden = ref(true);
@@ -265,6 +344,9 @@ const withBackground = ref(readPreference('rts.pdfBackground', '1') === '1');
 // off by default: the PDF is usually the document handed in
 const withComments = ref(readPreference('rts.pdfComments', '0') === '1');
 const commentScope = ref<CommentScope>(readPreference('rts.pdfCommentScope', 'open') === 'all' ? 'all' : 'open');
+// off by default: the report has its own file in the report tab
+const withReports = ref(readPreference('rts.pdfReports', '0') === '1');
+const withHistory = ref(readPreference('rts.pdfHistory', '0') === '1');
 const pdfBusy = ref(false);
 const pdfError = ref(false);
 const pdfReady = ref<{ blob: Blob; name: string } | null>(null);
@@ -289,6 +371,9 @@ watch(layout, v => writePreference('rts.pdfLayout', v));
 watch(withBackground, v => writePreference('rts.pdfBackground', v ? '1' : '0'));
 watch(withComments, v => writePreference('rts.pdfComments', v ? '1' : '0'));
 watch(commentScope, v => writePreference('rts.pdfCommentScope', v));
+watch(withReports, v => writePreference('rts.pdfReports', v ? '1' : '0'));
+watch(withHistory, v => writePreference('rts.pdfHistory', v ? '1' : '0'));
+const hasVersions = computed(() => tasks.value.some(task => task.versions.length > 0));
 watch(isPdfHidden, hidden => {
   // warm up the PDF engine while the user looks at the preview
   if (!hidden) void loadPdfMake().catch(() => undefined);
@@ -305,6 +390,8 @@ const viewModel = computed(() => {
     person: mentee.value,
     mentor: mentor.value,
     ...(withComments.value ? { comments: comments.value, people: people.value, commentScope: commentScope.value } : {}),
+    includeReports: withReports.value,
+    includeHistory: withHistory.value && hasVersions.value,
   });
 });
 
@@ -334,10 +421,20 @@ function pdfLabels(): PdfLabels {
       requirementRef: t('pdf.requirementRef', { label: '{label}' }),
       generalRef: t('pdf.generalRef'),
     },
+    reports: {
+      report: t('pdf.report'),
+      reports: t('pdf.reports'),
+      attachments: t('pdf.attachments'),
+      versions: t('pdf.versions'),
+      // the builder fills the placeholders in
+      versionNote: t('pdf.versionNote', { n: '{n}', date: '{date}' }),
+      previousVersion: t('pdf.previousVersion', { n: '{n}', date: '{date}' }),
+      reason: t('pdf.reason'),
+      openedOn: t('pdf.openedOn'),
+    },
     statuses: {
       [Status.DRAFT]: t('statusOptions.draft'),
       [Status.CREATED]: t('statusOptions.created'),
-      [Status.PENDING]: t('statusOptions.pending'),
       [Status.IN_PROGRESS]: t('statusOptions.in_progress'),
       [Status.COMPLETED]: t('statusOptions.completed'),
       [Status.FAILED]: t('statusOptions.failed'),
@@ -355,6 +452,10 @@ async function generatePdf() {
         { ...vm, generatedAt: new Date() },
         { layout: layout.value, labels: pdfLabels(), background: withBackground.value, locale: locale.value },
         { icon: rankIconUrl(rank.value), background: rankBackgroundUrl(rank.value) },
+        async (hash) => {
+          const file = await getFile(hash);
+          return file ? new Blob([file.data], { type: file.type }) : undefined;
+        },
     );
     const name = pdfFileName(vm);
     const result = await deliverPdf(blob, name, { title: [vm.rank.fullName, vm.menteeName].filter(Boolean).join(' – ') });
@@ -446,8 +547,51 @@ function print(): void {
             </p>
           </div>
         </div>
+
+        <div class="opening" :class="{ opened: !!rankInProgress.openedAt }">
+          <p class="opening-text">
+            <strong>{{ rankInProgress.openedAt ? t('advancement.opening.openedOn', { date: longDate(rankInProgress.openedAt) }) : t('advancement.opening.planning') }}</strong>
+            <span class="opening-hint">{{ rankInProgress.openedAt ? t('advancement.opening.openedHint') : t('advancement.opening.planningHint') }}</span>
+          </p>
+          <ButtonComponent
+              v-if="!rankInProgress.openedAt"
+              class="open-advancement"
+              :button-text="t('advancement.opening.open')"
+              button-style="default-light"
+              @click="startOpening"
+          />
+          <ButtonComponent
+              v-else
+              class="undo-opening"
+              :button-text="t('advancement.opening.undo')"
+              button-style="ghost"
+              @click="confirmUndoOpening = true"
+          />
+        </div>
       </header>
 
+      <nav class="view-tabs" :aria-label="t('advancement.reportTab.tabsLabel')">
+        <button type="button" class="view-tab tasks-tab" :class="{ active: !showReport }" :aria-current="showReport ? undefined : 'page'" @click="openTasksTab">
+          <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>{{ t('advancement.reportTab.tasksTab') }}</span>
+        </button>
+        <button
+            type="button"
+            class="view-tab report-tab"
+            :class="{ active: showReport, locked: !reportUnlocked }"
+            :aria-current="showReport ? 'page' : undefined"
+            :aria-describedby="'report-tab-state'"
+            :title="reportUnlocked ? undefined : t('advancement.reportTab.lockedTitle')"
+            @click="openReportTab"
+        >
+          <svg v-if="reportUnlocked" class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg v-else class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>{{ t('advancement.reportTab.reportTab') }}</span>
+          <span id="report-tab-state" class="tab-state">{{ reportUnlocked ? t('advancement.reportTab.unlocked') : t('advancement.reportTab.lockedBadge', { done: closedCount, total: tasks.length }) }}</span>
+        </button>
+      </nav>
+
+      <template v-if="!showReport">
       <section class="idea-block" aria-labelledby="idea-title">
         <h2 id="idea-title" class="idea-title">{{ t('advancement.idea') }}</h2>
         <p class="idea"><template v-for="(segment, i) in ideaSegments" :key="i"><span :class="{ 'idea-part-highlight': segment.highlighted }">{{ segment.text }}</span></template></p>
@@ -484,9 +628,10 @@ function print(): void {
 
       <CommentsSummary :order="commentOrder" />
       <GeneralComments />
+      </template>
     </section>
 
-    <section v-if="isPdfHidden" class="rank-content" :aria-label="t('advancement.task.tasks')">
+    <section v-if="isPdfHidden && !showReport" class="rank-content" :aria-label="t('advancement.task.tasks')">
       <IdeaTaskComponent
           v-for="(task, index) in tasks"
           :key="task.id"
@@ -494,6 +639,7 @@ function print(): void {
           :index="index + 1"
           :rank="rank"
           :requirements="requirements"
+          :opened="!!rankInProgress.openedAt"
       />
       <div class="trail-end">
         <span class="trail-star" aria-hidden="true">
@@ -511,6 +657,16 @@ function print(): void {
         </ButtonComponent>
       </div>
     </section>
+
+    <AdvancementReportComponent
+        v-else-if="isPdfHidden"
+        :rank-in-progress="rankInProgress"
+        :rank="rank"
+        :tasks="tasks"
+        :requirements="requirements"
+        :mentee="mentee"
+        :mentor="mentor"
+    />
 
     <section v-else class="preview">
       <div class="preview-toolbar" role="toolbar" :aria-label="t('advancement.preview')">
@@ -532,6 +688,14 @@ function print(): void {
             <button type="button" role="radio" :aria-checked="commentScope === 'all'" :class="{ active: commentScope === 'all' }" @click="commentScope = 'all'">{{ t('advancement.comment.pdfAll') }}</button>
           </span>
         </span>
+        <label class="checkbox">
+          <input v-model="withReports" type="checkbox" />
+          {{ t('pdf.reportsInclude') }}
+        </label>
+        <label v-if="hasVersions" class="checkbox">
+          <input v-model="withHistory" type="checkbox" />
+          {{ t('pdf.historyInclude') }}
+        </label>
         <HelpLink to="pdf#opcje-podgladu" />
         <div class="toolbar-actions">
           <ButtonComponent :button-text="pdfBusy ? t('pdf.generating') : t('pdf.download')" button-style="primary" :disabled="pdfBusy" @click="generatePdf" />
@@ -545,6 +709,7 @@ function print(): void {
     </section>
 
     <button
+        v-if="!showReport"
         type="button"
         class="icon-button show-pdf-button"
         :aria-label="isPdfHidden ? t('advancement.preview') : t('advancement.backToEdit')"
@@ -555,6 +720,7 @@ function print(): void {
       <span class="fab-label" aria-hidden="true">{{ isPdfHidden ? t('advancement.preview') : t('advancement.backToEdit') }}</span>
     </button>
 
+    <ToastComponent v-if="lockedToast" :title="lockedToast.title" :message="lockedToast.message" @close="lockedToast = null" />
     <CommentSheet v-if="sheetKey" :key="sheetKey" :target-key="sheetKey" :subtitle="sheetSubtitle" />
     <PopupComponent
         v-if="pendingRankId !== null"
@@ -571,6 +737,26 @@ function print(): void {
         :option-one="{ text: t('pdf.save'), action: () => deliverReady('download') }"
         :option-two="{ text: t('pdf.share'), action: () => deliverReady('share') }"
         :dismiss="() => { pdfReady = null }"
+    />
+    <PopupComponent
+        v-if="openingDate !== null"
+        :title="t('advancement.opening.openTitle')"
+        :message="t('advancement.opening.openMessage')"
+        :option-one="{ text: t('edit.cancel'), style: 'ghost', action: () => { openingDate = null } }"
+        :option-two="{ text: t('advancement.opening.open'), action: confirmOpening, disabled: !openingDate }"
+        :dismiss="() => { openingDate = null }"
+    >
+      <label class="opening-date">
+        <span>{{ t('advancement.opening.date') }}</span>
+        <input v-model="openingDate" class="text-input-component" type="date" required />
+      </label>
+    </PopupComponent>
+    <PopupComponent
+        v-if="confirmUndoOpening"
+        :title="t('advancement.opening.undoTitle')"
+        :message="t('advancement.opening.undoMessage')"
+        :option-one="{ text: t('advancement.opening.undo'), style: 'error', action: undoOpening }"
+        :option-two="{ text: t('edit.cancel'), action: () => { confirmUndoOpening = false } }"
     />
     <PopupComponent
         v-if="pdfError"
@@ -619,8 +805,6 @@ function print(): void {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  padding-bottom: var(--space-md);
-  border-bottom: 1px solid var(--border);
 }
 
 .rank-heading {
@@ -747,7 +931,112 @@ function print(): void {
   font-variant-numeric: tabular-nums;
 }
 
+/* ------------------------------------------------------------ opening */
+.opening {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  border: 1px dashed var(--border-strong);
+}
+
+.opening.opened {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--status-completed) 45%, var(--border));
+  background: color-mix(in srgb, var(--status-completed) 7%, transparent);
+}
+
+.opening-text {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-sm);
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.opening-hint {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.opening-date {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 10px 6px;
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
 /* ------------------------------------------------------------ idea & requirements */
+
+/* ------------------------------------------------------------ tabs: tasks / report */
+.view-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.view-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch-target);
+  padding: 8px 14px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+}
+
+.view-tab:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--secondary-color) 6%, transparent);
+}
+
+.view-tab:focus-visible {
+  outline: 2px solid var(--secondary-color);
+  outline-offset: -2px;
+}
+
+.view-tab.active {
+  color: var(--text);
+  border-bottom-color: var(--secondary-color);
+}
+
+.tab-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.tab-state {
+  white-space: nowrap;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  background: color-mix(in srgb, var(--status-completed) 14%, transparent);
+  color: var(--status-completed);
+}
+
+.view-tab.locked .tab-state {
+  background: color-mix(in srgb, var(--text-muted) 14%, transparent);
+  color: var(--text-muted);
+}
+
 .idea-block {
   padding: 4px 0 4px 18px;
   border-left: 3px solid var(--rank-color);
@@ -1096,6 +1385,12 @@ details[open] > summary::before {
 
 /* ------------------------------------------------------------ phones */
 @media (max-width: 599px) {
+  .view-tab {
+    flex: 1 1 0;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 6px;
+  }
   .rank {
     padding: var(--space-sm) var(--space-sm) 0;
     gap: var(--space-sm);

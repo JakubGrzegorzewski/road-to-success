@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addTask, createFirstAdvancement } from './helpers'
+import { addTask, attachToReport, createFirstAdvancement, openReportTab, PDF_FILE, PHOTO, setStatus } from './helpers'
 
 test('two devices sync peer-to-peer and merge edits made while one was offline', async ({ browser }) => {
     const laptopContext = await browser.newContext()
@@ -86,4 +86,40 @@ test('joining with local data: merge keeps both, "start from the room" keeps a b
     await mentorContext.close()
     await otherContext.close()
     await thirdContext.close()
+})
+
+test('report attachments reach the other device and deletions follow', async ({ browser }) => {
+    const menteeContext = await browser.newContext()
+    const mentee = await menteeContext.newPage()
+    await createFirstAdvancement(mentee, 'Jan Kowalski')
+    const advancementUrl = mentee.url()
+    await addTask(mentee, 'Biwak')
+    await setStatus(mentee, 'Zakończone')
+    await openReportTab(mentee)
+    // added before the devices know each other: sent once they connect
+    await attachToReport(mentee, [PHOTO, PDF_FILE])
+    await mentee.getByRole('link', { name: 'Synchronizacja' }).click()
+    await mentee.getByRole('button', { name: 'Utwórz pokój' }).click()
+    const link = await mentee.locator('.link-field').inputValue()
+
+    const mentorContext = await browser.newContext()
+    const mentor = await mentorContext.newPage()
+    await mentor.goto(link)
+    await expect(mentor.getByText(/Zsynchronizowano z 1 urządzeniem/).first()).toBeVisible({ timeout: 20_000 })
+    await mentor.goto(new URL(new URL(advancementUrl).pathname + '/sprawozdanie', mentor.url()).toString())
+    await expect(mentor.locator('.attachment')).toHaveCount(2)
+    await expect(mentor.locator('.attachment img')).toHaveAttribute('src', /^blob:/, { timeout: 20_000 })
+    await expect(mentor.locator('.attachment').nth(1).getByRole('link', { name: 'Pobierz' })).toBeVisible()
+
+    // the mentor adds a photo, the mentee receives it; the mentee deletes it, the mentor sees that
+    await mentor.locator('.task-report input[type=file]').setInputFiles({ ...PHOTO, name: 'od-opiekuna.png', buffer: Buffer.concat([PHOTO.buffer, Buffer.from([0])]) })
+    await mentee.goto(advancementUrl + '/sprawozdanie')
+    await expect(mentee.locator('.attachment')).toHaveCount(3, { timeout: 20_000 })
+    await expect(mentee.locator('.attachment').nth(2).locator('img')).toHaveAttribute('src', /^blob:/, { timeout: 20_000 })
+    await mentee.locator('.attachment').nth(2).getByRole('button', { name: 'Usuń' }).click()
+    await mentee.locator('.modal-card').getByRole('button', { name: 'Usuń' }).click()
+    await expect(mentor.locator('.attachment')).toHaveCount(2, { timeout: 20_000 })
+
+    await menteeContext.close()
+    await mentorContext.close()
 })

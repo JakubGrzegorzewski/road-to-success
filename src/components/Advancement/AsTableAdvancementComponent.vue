@@ -3,6 +3,7 @@ import { useI18n } from "vue-i18n";
 import type { AdvancementViewModel } from "@/scripts/pdf/advancementViewModel";
 import { useLayout } from "@/scripts/composables";
 import ReportCommentsComponent from "@/components/Advancement/ReportCommentsComponent.vue";
+import ReportPreviewComponent from "@/components/Advancement/ReportPreviewComponent.vue";
 import { computed } from "vue";
 
 /** Screen preview of the "requirement table" document (same data as the PDF). */
@@ -11,8 +12,12 @@ const props = defineProps<{
   rankIcon?: string,
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { isWide } = useLayout();
+const date = (ts: number) => new Date(ts).toLocaleDateString(locale.value, { year: 'numeric', month: 'short', day: 'numeric' });
+
+const reportTasks = computed(() => (props.vm.includeReports ? props.vm.tasks.filter(task => task.report || task.attachments.length > 0) : []));
+const versionTasks = computed(() => (props.vm.includeHistory ? props.vm.tasks.filter(task => task.versions.length > 0) : []));
 
 /** Appendix "Uwagi" with references to the commented items (as in the PDF). */
 const appendix = computed(() => props.vm.includeComments
@@ -31,6 +36,7 @@ const appendix = computed(() => props.vm.includeComments
       <h1>{{ vm.rank.fullName }}</h1>
       <div><strong>{{ t('advancement.mentee') }}:</strong> {{ vm.menteeName || '—' }}</div>
       <div><strong>{{ t('advancement.mentor') }}:</strong> {{ vm.mentorName || '—' }}</div>
+      <div v-if="vm.openedAt"><strong>{{ t('pdf.openedOn') }}:</strong> {{ date(vm.openedAt) }}</div>
     </div>
 
     <article class="rank-idea">
@@ -75,6 +81,27 @@ const appendix = computed(() => props.vm.includeComments
           </div>
         </li>
       </ul>
+    </section>
+
+    <section v-if="reportTasks.length > 0" class="reports-appendix">
+      <h2>{{ t('pdf.reports') }}</h2>
+      <article v-for="task in reportTasks" :key="task.id" class="appendix-task">
+        <h3>{{ t('advancement.task.task') }} {{ task.index }}</h3>
+        <p class="appendix-task-content">{{ task.content || '—' }}</p>
+        <ReportPreviewComponent :task="task" />
+      </article>
+    </section>
+
+    <section v-if="versionTasks.length > 0" class="reports-appendix">
+      <h2>{{ t('pdf.versions') }}</h2>
+      <article v-for="task in versionTasks" :key="task.id" class="appendix-task">
+        <h3>{{ t('advancement.task.task') }} {{ task.index }}</h3>
+        <div v-for="v in [...task.versions].reverse()" :key="v.number" class="old-version">
+          <span class="version-note">{{ t('pdf.previousVersion', { n: v.number, date: date(v.replacedAt) }) }}<template v-if="v.changedByName"> · {{ v.changedByName }}</template></span>
+          <span v-if="v.reason">{{ t('pdf.reason') }}: {{ v.reason }}</span>
+          <span class="appendix-task-content">{{ v.content.trim() || '—' }}</span>
+        </div>
+      </article>
     </section>
 
     <section v-if="appendix.length > 0" class="comments-appendix">
@@ -324,5 +351,39 @@ h2 { border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 15px;
     border-color: #000 !important;
   }
   strong, p, li, div, span, th, td { color: #000 !important; }
+}
+.reports-appendix {
+  margin-top: 24px;
+}
+
+.appendix-task {
+  margin-bottom: 18px;
+  break-inside: avoid;
+}
+
+.appendix-task h3 {
+  margin: 0 0 2px;
+  font-size: 1.05em;
+}
+
+.appendix-task-content {
+  margin: 0 0 6px;
+  color: #475569;
+  white-space: pre-wrap;
+}
+
+.old-version {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 8px;
+  padding-left: 10px;
+  border-left: 2px solid #cbd5e1;
+  font-size: 0.92em;
+}
+
+.version-note {
+  font-size: 0.9em;
+  color: #475569;
 }
 </style>

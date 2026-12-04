@@ -44,7 +44,7 @@ function target(link: string, articles: Map<string, CompiledHelp>): string | nul
 describe('help content', () => {
     it('has every guide from the plan', () => {
         expect([...pl.keys()].sort()).toEqual(
-            ['instalacja', 'komentarze', 'kopie-zapasowe', 'offline-prywatnosc', 'pdf', 'pierwsze-kroki', 'problemy', 'proba', 'slowniczek', 'statusy', 'synchronizacja', 'ustawienia', 'zadania'].sort(),
+            ['instalacja', 'komentarze', 'kopie-zapasowe', 'offline-prywatnosc', 'pdf', 'pierwsze-kroki', 'problemy', 'proba', 'slowniczek', 'sprawozdania', 'statusy', 'synchronizacja', 'ustawienia', 'zadania'].sort(),
         )
     })
 

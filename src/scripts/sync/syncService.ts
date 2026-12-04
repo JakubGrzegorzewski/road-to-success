@@ -6,6 +6,7 @@ import { destroyLocalDocument, storeReady } from '@/scripts/store/persistence'
 import { getLocal, setLocal } from '@/scripts/store/localState'
 import { getIceServers } from './iceServers'
 import { clearRoom, generateRoom, loadRoom, roomShard, saveRoom, type RoomConfig } from './room'
+import { attachConnections, startFileSync, stopFileSync } from './fileSync'
 
 /**
  * Peer-to-peer synchronisation (y-webrtc). The Worker on `/signal` only introduces peers to each
@@ -74,6 +75,7 @@ function markSynced(now = Date.now()) {
 function refresh() {
     if (!provider) return
     const conns = provider.room ? [...provider.room.webrtcConns.values()] : []
+    attachConnections(conns)
     const connected = conns.filter((c) => c.connected)
     syncStatus.peers = connected.length
     const signaling = provider.signalingConns.some((c) => c.connected)
@@ -136,6 +138,7 @@ export async function startSync(cfg: RoomConfig): Promise<void> {
             peerOpts: { config: { iceServers } },
         })
         provider.awareness.setLocalStateField('user', { name: syncStatus.deviceName || defaultDeviceName() })
+        startFileSync()
         provider.on('synced', ({ synced }: { synced: boolean }) => {
             if (synced) markSynced()
             refresh()
@@ -176,6 +179,7 @@ export async function stopSync(): Promise<void> {
     tick = null
     syncStatus.peers = 0
     syncStatus.devices = []
+    stopFileSync()
     if (!p) return
     getDoc().off('update', onDocUpdate)
     if (typeof window !== 'undefined') {

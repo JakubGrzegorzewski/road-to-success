@@ -40,6 +40,8 @@ Stan widać w nagłówku (na komputerze) albo jako kropkę na zakładce „Synch
 > [!NOTE]
 > Dane płyną **bezpośrednio między urządzeniami**. Synchronizacja działa więc tylko wtedy, gdy co najmniej dwa urządzenia mają jednocześnie otwartą aplikację. Gdy to niemożliwe, przenieś dane [kopią zapasową](/pomoc/kopie-zapasowe).
 
+Zdjęcia i PDF-y ze sprawozdań przesyłają się tą samą drogą, osobno od tekstu – zobacz [załączniki na innych urządzeniach](/pomoc/sprawozdania#zalaczniki-na-innych-urzadzeniach).
+
 ## Nazwa urządzenia i lista połączonych
 
 W polu **Nazwa tego urządzenia** wpisz np. „Telefon Kuby”. Pozostałe urządzenia zobaczą tę nazwę na liście **Połączone teraz**. Lista pokazuje urządzenia, które w tej chwili mają otwartą aplikację w tym pokoju.

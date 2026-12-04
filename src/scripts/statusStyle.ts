@@ -5,8 +5,6 @@ export function statusColor(status: Status | undefined): string {
     switch (status) {
         case Status.IN_PROGRESS:
             return 'var(--status-in-progress)'
-        case Status.PENDING:
-            return 'var(--status-pending)'
         case Status.COMPLETED:
             return 'var(--status-completed)'
         case Status.FAILED:

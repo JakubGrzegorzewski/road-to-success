@@ -19,7 +19,7 @@ related: [pierwsze-kroki, proba]
 
 **Zadanie** – jedna rzecz do zrobienia w ramach próby, ze statusem, wymaganiami i fragmentem idei. Zobacz [Zadania](/pomoc/zadania).
 
-**Status** – etap pracy nad zadaniem: stworzone, w trakcie, wysłane, zakończone, nieudane. Zobacz [Statusy zadań](/pomoc/statusy).
+**Status** – etap pracy nad zadaniem: stworzone, w trakcie, zakończone, nieudane. Zobacz [Statusy zadań](/pomoc/statusy).
 
 **Opiekun** – osoba prowadząca próbę, która zostawia uwagi i ocenia zadania.
 

@@ -28,7 +28,6 @@ function onStatusChange(status: Status) {
 const statusOptions = [
   { value: Status.CREATED, label: 'statusOptions.created' },
   { value: Status.IN_PROGRESS, label: 'statusOptions.in_progress' },
-  { value: Status.PENDING, label: 'statusOptions.pending' },
   { value: Status.COMPLETED, label: 'statusOptions.completed' },
   { value: Status.FAILED, label: 'statusOptions.failed' },
 ];

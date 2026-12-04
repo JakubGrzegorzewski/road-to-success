@@ -16,6 +16,7 @@ function read(id: string, m: RecordMap): IRankInProgress {
         personId: readString(m, 'personId'),
         mentorId: readString(m, 'mentorId'),
         createdAt: readNumber(m, 'createdAt'),
+        openedAt: readNumber(m, 'openedAt') > 0 ? readNumber(m, 'openedAt') : null,
     }
 }
 
@@ -51,7 +52,9 @@ export class RankInProgress {
         return Requirement.findByRankId(rip.rankId).map((requirement) => ({ isCompleted: covered.has(requirement.id), requirement }))
     }
 
-    static async add(data: Omit<IRankInProgress, 'id' | 'createdAt'> & { id?: string; createdAt?: number }): Promise<IRankInProgress> {
+    static async add(
+        data: Omit<IRankInProgress, 'id' | 'createdAt' | 'openedAt'> & { id?: string; createdAt?: number },
+    ): Promise<IRankInProgress> {
         await storeReady()
         const record: IRankInProgress = {
             id: data.id ?? newId(),
@@ -59,6 +62,7 @@ export class RankInProgress {
             personId: data.personId,
             mentorId: data.mentorId,
             createdAt: data.createdAt ?? Date.now(),
+            openedAt: null,
         }
         getDoc().transact(() => {
             const m = new Y.Map<unknown>()
@@ -105,6 +109,20 @@ export class RankInProgress {
             if (current.mentorId !== rankInProgress.mentorId) m.set('mentorId', rankInProgress.mentorId)
         }, LOCAL_ORIGIN)
         return rankInProgress
+    }
+
+    /**
+     * Opens the advancement on `openedAt` (a timestamp), or with null takes the opening back.
+     * Opening changes how tasks are edited (see Task.revise); it does not touch any task.
+     */
+    static async setOpened(id: string, openedAt: number | null): Promise<void> {
+        await storeReady()
+        const m = getMaps().ranksInProgress.get(id)
+        if (!m) throw new Error(`rankInProgress with id ${id} not found`)
+        getDoc().transact(() => {
+            if (openedAt === null) m.delete('openedAt')
+            else m.set('openedAt', openedAt)
+        }, LOCAL_ORIGIN)
     }
 
     /** Deletes the advancement with its tasks and all its comments in one transaction. */

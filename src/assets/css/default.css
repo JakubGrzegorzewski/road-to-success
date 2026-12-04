@@ -25,7 +25,6 @@
     /* task statuses (trail waypoints, status pills, progress bars) */
     --status-created: #6B7B83;
     --status-in-progress: #1F7FB3;
-    --status-pending: #C98A0B;
     --status-completed: #15865B;
     --status-failed: #C8372D;
 
@@ -86,7 +85,6 @@
 
         --status-created: #8A9AA1;
         --status-in-progress: #3B9AD0;
-        --status-pending: #D99A1C;
         --status-completed: #23A673;
         --status-failed: #E0574C;
 

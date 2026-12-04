@@ -40,6 +40,8 @@ The state is shown in the header (on a computer) or as a dot on the “Sync” t
 > [!NOTE]
 > Data flows **directly between devices**. Sync therefore works only while at least two devices have the app open at the same time. When that is not possible, move the data with a [backup](/pomoc/kopie-zapasowe).
 
+Photos and PDF files from reports travel the same way, separately from the text – see [attachments on other devices](/pomoc/sprawozdania#zalaczniki-na-innych-urzadzeniach).
+
 ## Device name and connected devices {#nazwa-urzadzenia-i-lista-polaczonych}
 
 In **Name of this device** type e.g. “Kuba's phone”. Other devices see this name in **Connected now**. The list shows devices that currently have the app open in this room.
