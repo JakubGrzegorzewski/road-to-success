@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PopupComponent from '@/components/Universal/PopupComponent.vue'
 import HelpLink from '@/components/Universal/HelpLink.vue'
-import { applyImport, previewImport, RtsFileError, type ImportPreview } from '@/scripts/export/exportFile'
+import { applyImport, previewImport, RtsFileError, type PendingImport } from '@/scripts/export/exportFile'
 import { formatDate } from '@/scripts/composables'
 
 /**
@@ -13,7 +13,7 @@ import { formatDate } from '@/scripts/composables'
 const emit = defineEmits<{ (e: 'imported'): void }>()
 const { t, locale } = useI18n()
 
-const pending = ref<{ preview: ImportPreview; update: Uint8Array } | null>(null)
+const pending = ref<PendingImport | null>(null)
 const error = ref<string | null>(null)
 const done = ref(false)
 const busy = ref(false)
@@ -48,7 +48,7 @@ async function confirm() {
   if (!pending.value) return
   busy.value = true
   try {
-    await applyImport(pending.value.update)
+    await applyImport(pending.value.update, pending.value.files)
     pending.value = null
     done.value = true
     emit('imported')
@@ -70,7 +70,7 @@ const summary = computed(() => {
     afterPeople: p.after.people,
     afterAdvancements: p.after.ranksInProgress,
     afterTasks: p.after.tasks,
-  })
+  }) + (p.files > 0 ? ' ' + t('backup.importFiles', { n: p.files }, p.files) : '')
 })
 
 defineExpose({ pick, load })

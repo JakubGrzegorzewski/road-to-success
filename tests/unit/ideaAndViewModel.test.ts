@@ -15,6 +15,9 @@ const task = (partIdea: string[], extra: Partial<ITask> = {}): ITask => ({
     partIdea,
     order: 0,
     createdAt: 0,
+    report: '',
+    attachments: [],
+    versions: [],
     ...extra,
 })
 
@@ -47,7 +50,7 @@ describe('advancement view model', () => {
         const t2 = task(rank.idea.split(' '), { id: 't2', content: 'Biwak', requirementIds: [1005], order: 0 })
         const other = task([], { id: 'x', rankInProgressId: 'other' })
         const vm = buildAdvancementViewModel({
-            rankInProgress: { id: 'rip', rankId: 0, personId: 'p', mentorId: 'm', createdAt: 0 },
+            rankInProgress: { id: 'rip', rankId: 0, personId: 'p', mentorId: 'm', createdAt: 0, openedAt: null },
             tasks: [t1, t2, other],
             requirements: Requirement.list(),
             rank,
@@ -70,7 +73,7 @@ describe('advancement view model', () => {
     it('numbers requirements that share the same label', () => {
         const ho = Rank.find(3)!
         const vm = buildAdvancementViewModel({
-            rankInProgress: { id: 'r', rankId: 3, personId: '', mentorId: '', createdAt: 0 },
+            rankInProgress: { id: 'r', rankId: 3, personId: '', mentorId: '', createdAt: 0, openedAt: null },
             tasks: [],
             requirements: Requirement.list(),
             rank: ho,

@@ -55,6 +55,11 @@ export interface IRankInProgress {
     personId: string;
     mentorId: string;
     createdAt: number;
+    /**
+     * When the advancement was opened (start of the "próba"), or null while it is being planned.
+     * After opening, a task is changed with "Zmień zadanie" and the previous version is archived.
+     */
+    openedAt: number | null;
 }
 
 export interface ITask {
@@ -70,6 +75,34 @@ export interface ITask {
     partIdea: string[];
     order: number;
     createdAt: number;
+    /** The task's report ("sprawozdanie"), written while or after doing the task. */
+    report: string;
+    /** Files attached to the report, oldest first. */
+    attachments: IAttachment[];
+    /** Archived versions, oldest first; the current version is number `versions.length + 1`. */
+    versions: ITaskVersion[];
+    /** When the current version replaced the previous one (absent for version 1). */
+    revisedAt?: number;
+}
+
+/** What a task says; the part of a task that is versioned. */
+export interface ITaskDefinition {
+    content: string;
+    requirementIds: number[];
+    partIdea: string[];
+}
+
+/** A previous version of a task, kept when the task was changed during the advancement. */
+export interface ITaskVersion extends ITaskDefinition {
+    /** 1-based version number. */
+    number: number;
+    /** When this version was replaced. */
+    replacedAt: number;
+    /** Why it was replaced (optional, written by the person making the change). */
+    reason: string;
+    /** Who made the change ("Piszę jako" on that device), if chosen. */
+    changedById?: string;
+    changedByName?: string;
 }
 
 export interface ITaskComment {
@@ -108,17 +141,21 @@ export interface IComment extends Omit<ITaskComment, 'taskId'> {
     resolvedById?: string;
 }
 
-// Attachments are out of scope for the first local-first version (phase 6).
+/**
+ * A file attached to a task's report. Only this metadata lives in the synchronised document;
+ * the bytes are stored on each device by content hash (src/scripts/files) and copied between
+ * devices on their own channel.
+ */
 export interface IAttachment {
+    id: string;
     name: string;
+    /** MIME type: image/* or application/pdf. */
     type: string;
+    /** Bytes. */
     size: number;
-    fileData: File;
-}
-
-export interface ITaskReport {
-    id?: string;
-    taskId: string;
-    content: string;
-    attachments: IAttachment[];
+    /** SHA-256 of the bytes (hex): the key of the file on every device. */
+    hash: string;
+    createdAt: number;
+    width?: number;
+    height?: number;
 }

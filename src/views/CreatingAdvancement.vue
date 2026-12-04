@@ -32,6 +32,7 @@ import { buildAdvancementPdf, loadPdfMake, pdfFileName, type PdfLabels, type Pdf
 import type { CommentScope } from "@/scripts/pdf/advancementViewModel";
 import { deliverPdf } from "@/scripts/pdf/deliverPdf";
 import { useDbUpdates, useLayout } from "@/scripts/composables";
+import { getFile } from "@/scripts/files/fileStore";
 
 const { t, locale } = useI18n();
 const router = useRouter();
@@ -253,6 +254,35 @@ function setPerson(field: 'personId' | 'mentorId', id: string) {
 const setMentee = (id: string) => setPerson('personId', id);
 const setMentor = (id: string) => setPerson('mentorId', id);
 
+// ---------------------------------------------------------------- opening the advancement
+/** yyyy-mm-dd while the "open" dialog is shown. */
+const openingDate = ref<string | null>(null);
+const confirmUndoOpening = ref(false);
+const longDate = (ts: number) => new Date(ts).toLocaleDateString(locale.value, { year: 'numeric', month: 'long', day: 'numeric' });
+
+function isoDay(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function startOpening() {
+  openingDate.value = isoDay(new Date());
+}
+
+async function confirmOpening() {
+  const value = openingDate.value;
+  if (!rankInProgress.value || !value) return;
+  const [y, m, d] = value.split('-').map(Number);
+  // the chosen day, at noon local time (stable across time zones of the synced devices)
+  await RankInProgress.setOpened(rankInProgress.value.id, new Date(y!, (m ?? 1) - 1, d ?? 1, 12).getTime());
+  openingDate.value = null;
+}
+
+async function undoOpening() {
+  if (rankInProgress.value) await RankInProgress.setOpened(rankInProgress.value.id, null);
+  confirmUndoOpening.value = false;
+}
+
 async function addTask() {
   if (!rankInProgress.value) return;
   await Task.add(rankInProgress.value.id);
@@ -265,6 +295,8 @@ const withBackground = ref(readPreference('rts.pdfBackground', '1') === '1');
 // off by default: the PDF is usually the document handed in
 const withComments = ref(readPreference('rts.pdfComments', '0') === '1');
 const commentScope = ref<CommentScope>(readPreference('rts.pdfCommentScope', 'open') === 'all' ? 'all' : 'open');
+const withReports = ref(readPreference('rts.pdfReports', '1') === '1');
+const withHistory = ref(readPreference('rts.pdfHistory', '0') === '1');
 const pdfBusy = ref(false);
 const pdfError = ref(false);
 const pdfReady = ref<{ blob: Blob; name: string } | null>(null);
@@ -289,6 +321,9 @@ watch(layout, v => writePreference('rts.pdfLayout', v));
 watch(withBackground, v => writePreference('rts.pdfBackground', v ? '1' : '0'));
 watch(withComments, v => writePreference('rts.pdfComments', v ? '1' : '0'));
 watch(commentScope, v => writePreference('rts.pdfCommentScope', v));
+watch(withReports, v => writePreference('rts.pdfReports', v ? '1' : '0'));
+watch(withHistory, v => writePreference('rts.pdfHistory', v ? '1' : '0'));
+const hasVersions = computed(() => tasks.value.some(task => task.versions.length > 0));
 watch(isPdfHidden, hidden => {
   // warm up the PDF engine while the user looks at the preview
   if (!hidden) void loadPdfMake().catch(() => undefined);
@@ -305,6 +340,8 @@ const viewModel = computed(() => {
     person: mentee.value,
     mentor: mentor.value,
     ...(withComments.value ? { comments: comments.value, people: people.value, commentScope: commentScope.value } : {}),
+    includeReports: withReports.value,
+    includeHistory: withHistory.value && hasVersions.value,
   });
 });
 
@@ -334,6 +371,17 @@ function pdfLabels(): PdfLabels {
       requirementRef: t('pdf.requirementRef', { label: '{label}' }),
       generalRef: t('pdf.generalRef'),
     },
+    reports: {
+      report: t('pdf.report'),
+      reports: t('pdf.reports'),
+      attachments: t('pdf.attachments'),
+      versions: t('pdf.versions'),
+      // the builder fills the placeholders in
+      versionNote: t('pdf.versionNote', { n: '{n}', date: '{date}' }),
+      previousVersion: t('pdf.previousVersion', { n: '{n}', date: '{date}' }),
+      reason: t('pdf.reason'),
+      openedOn: t('pdf.openedOn'),
+    },
     statuses: {
       [Status.DRAFT]: t('statusOptions.draft'),
       [Status.CREATED]: t('statusOptions.created'),
@@ -355,6 +403,10 @@ async function generatePdf() {
         { ...vm, generatedAt: new Date() },
         { layout: layout.value, labels: pdfLabels(), background: withBackground.value, locale: locale.value },
         { icon: rankIconUrl(rank.value), background: rankBackgroundUrl(rank.value) },
+        async (hash) => {
+          const file = await getFile(hash);
+          return file ? new Blob([file.data], { type: file.type }) : undefined;
+        },
     );
     const name = pdfFileName(vm);
     const result = await deliverPdf(blob, name, { title: [vm.rank.fullName, vm.menteeName].filter(Boolean).join(' – ') });
@@ -446,6 +498,27 @@ function print(): void {
             </p>
           </div>
         </div>
+
+        <div class="opening" :class="{ opened: !!rankInProgress.openedAt }">
+          <p class="opening-text">
+            <strong>{{ rankInProgress.openedAt ? t('advancement.opening.openedOn', { date: longDate(rankInProgress.openedAt) }) : t('advancement.opening.planning') }}</strong>
+            <span class="opening-hint">{{ rankInProgress.openedAt ? t('advancement.opening.openedHint') : t('advancement.opening.planningHint') }}</span>
+          </p>
+          <ButtonComponent
+              v-if="!rankInProgress.openedAt"
+              class="open-advancement"
+              :button-text="t('advancement.opening.open')"
+              button-style="default-light"
+              @click="startOpening"
+          />
+          <ButtonComponent
+              v-else
+              class="undo-opening"
+              :button-text="t('advancement.opening.undo')"
+              button-style="ghost"
+              @click="confirmUndoOpening = true"
+          />
+        </div>
       </header>
 
       <section class="idea-block" aria-labelledby="idea-title">
@@ -494,6 +567,7 @@ function print(): void {
           :index="index + 1"
           :rank="rank"
           :requirements="requirements"
+          :opened="!!rankInProgress.openedAt"
       />
       <div class="trail-end">
         <span class="trail-star" aria-hidden="true">
@@ -532,6 +606,14 @@ function print(): void {
             <button type="button" role="radio" :aria-checked="commentScope === 'all'" :class="{ active: commentScope === 'all' }" @click="commentScope = 'all'">{{ t('advancement.comment.pdfAll') }}</button>
           </span>
         </span>
+        <label class="checkbox">
+          <input v-model="withReports" type="checkbox" />
+          {{ t('pdf.reportsInclude') }}
+        </label>
+        <label v-if="hasVersions" class="checkbox">
+          <input v-model="withHistory" type="checkbox" />
+          {{ t('pdf.historyInclude') }}
+        </label>
         <HelpLink to="pdf#opcje-podgladu" />
         <div class="toolbar-actions">
           <ButtonComponent :button-text="pdfBusy ? t('pdf.generating') : t('pdf.download')" button-style="primary" :disabled="pdfBusy" @click="generatePdf" />
@@ -571,6 +653,26 @@ function print(): void {
         :option-one="{ text: t('pdf.save'), action: () => deliverReady('download') }"
         :option-two="{ text: t('pdf.share'), action: () => deliverReady('share') }"
         :dismiss="() => { pdfReady = null }"
+    />
+    <PopupComponent
+        v-if="openingDate !== null"
+        :title="t('advancement.opening.openTitle')"
+        :message="t('advancement.opening.openMessage')"
+        :option-one="{ text: t('edit.cancel'), style: 'ghost', action: () => { openingDate = null } }"
+        :option-two="{ text: t('advancement.opening.open'), action: confirmOpening, disabled: !openingDate }"
+        :dismiss="() => { openingDate = null }"
+    >
+      <label class="opening-date">
+        <span>{{ t('advancement.opening.date') }}</span>
+        <input v-model="openingDate" class="text-input-component" type="date" required />
+      </label>
+    </PopupComponent>
+    <PopupComponent
+        v-if="confirmUndoOpening"
+        :title="t('advancement.opening.undoTitle')"
+        :message="t('advancement.opening.undoMessage')"
+        :option-one="{ text: t('advancement.opening.undo'), style: 'error', action: undoOpening }"
+        :option-two="{ text: t('edit.cancel'), action: () => { confirmUndoOpening = false } }"
     />
     <PopupComponent
         v-if="pdfError"
@@ -745,6 +847,50 @@ function print(): void {
 .stat-value {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ opening */
+.opening {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  border: 1px dashed var(--border-strong);
+}
+
+.opening.opened {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--status-completed) 45%, var(--border));
+  background: color-mix(in srgb, var(--status-completed) 7%, transparent);
+}
+
+.opening-text {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-sm);
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.opening-hint {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.opening-date {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 10px 6px;
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  font-weight: 700;
 }
 
 /* ------------------------------------------------------------ idea & requirements */

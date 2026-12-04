@@ -39,9 +39,12 @@ function vm() {
         partIdea: ['Jest wzorem dla harcerzy.'],
         order: 0,
         createdAt: 0,
+        report: '',
+        attachments: [],
+        versions: [],
     }
     return buildAdvancementViewModel({
-        rankInProgress: { id: 'r', rankId: 0, personId: 'p', mentorId: 'm', createdAt: 0 },
+        rankInProgress: { id: 'r', rankId: 0, personId: 'p', mentorId: 'm', createdAt: 0, openedAt: null },
         tasks: [task],
         requirements: Requirement.list(),
         rank,
@@ -92,6 +95,9 @@ describe('comments in the report', () => {
         partIdea: rank.idea.split(' '),
         order: 0,
         createdAt: 0,
+        report: '',
+        attachments: [],
+        versions: [],
     }
     const comment = (id: string, extra: Partial<IComment>): IComment => ({
         id,
@@ -114,7 +120,7 @@ describe('comments in the report', () => {
     ]
     const build = (extra: object = {}) =>
         buildAdvancementViewModel({
-            rankInProgress: { id: 'r', rankId: 0, personId: 'p', mentorId: 'm', createdAt: 0 },
+            rankInProgress: { id: 'r', rankId: 0, personId: 'p', mentorId: 'm', createdAt: 0, openedAt: null },
             tasks: [task],
             requirements: Requirement.list(),
             rank,
@@ -160,5 +166,71 @@ describe('comments in the report', () => {
         expect(tasksSection).toContain('do zadania')
         expect(tasksSection).not.toContain('do wymagania')
         expect(JSON.stringify(list)).toContain('do wymagania')
+    })
+})
+
+describe('reports and task versions in the report', () => {
+    const rank = Rank.find(0)!
+    const HASH = 'a'.repeat(64)
+    const task: ITask = {
+        id: 't1',
+        rankInProgressId: 'r',
+        requirementIds: [1001],
+        content: 'Dwie zbiórki',
+        status: Status.COMPLETED,
+        partIdea: rank.idea.split(' '),
+        order: 0,
+        createdAt: 0,
+        report: '  Zbiórki się odbyły.  ',
+        attachments: [
+            { id: 'a1', name: 'zbiorka.jpg', type: 'image/jpeg', size: 10, hash: HASH, createdAt: 1 },
+            { id: 'a2', name: 'konspekt.pdf', type: 'application/pdf', size: 10, hash: 'b'.repeat(64), createdAt: 2 },
+        ],
+        versions: [
+            { number: 1, content: 'Jedna zbiórka', requirementIds: [1002], partIdea: [], replacedAt: Date.UTC(2026, 11, 3, 12), reason: 'zgoda kapituły', changedByName: 'hm. Anna' },
+        ],
+        revisedAt: Date.UTC(2026, 11, 3, 12),
+    }
+    const build = (extra: object = {}) =>
+        buildAdvancementViewModel({
+            rankInProgress: { id: 'r', rankId: 0, personId: 'p', mentorId: 'm', createdAt: 0, openedAt: Date.UTC(2026, 10, 1, 12) },
+            tasks: [task],
+            requirements: Requirement.list(),
+            rank,
+            person: { id: 'p', fullName: 'Jan' },
+            mentor: null,
+            ...extra,
+        })
+
+    it('leaves reports and versions out unless asked, but always marks a changed task', () => {
+        const model = build()
+        expect(model.includeReports).toBe(false)
+        expect(model.tasks[0]).toMatchObject({ report: '', attachments: [], versions: [], version: 2 })
+        const json = JSON.stringify(buildDocDefinition(model, { layout: 'simple', labels, background: false }))
+        expect(json).not.toContain('Zbiórki się odbyły.')
+        expect(json).toContain('wersja 2, zmieniona')
+        expect(json).toContain('Data otwarcia próby')
+    })
+
+    it('puts reports with photos under tasks (list) or in an appendix (table)', () => {
+        const model = build({ includeReports: true, includeHistory: true })
+        expect(model.tasks[0]!.report).toBe('Zbiórki się odbyły.')
+        expect(model.tasks[0]!.versions[0]).toMatchObject({ number: 1, content: 'Jedna zbiórka', reason: 'zgoda kapituły', requirements: [{ id: 1002 }] })
+        const images = { attachments: { [HASH]: 'data:image/jpeg;base64,AA==' } }
+
+        const list = buildDocDefinition(model, { layout: 'simple', labels, background: false }, images)
+        const listJson = JSON.stringify(list)
+        expect(listJson).toContain('Zbiórki się odbyły.')
+        expect(listJson).toContain('konspekt.pdf')
+        expect(listJson).toContain(`"image":"att_${HASH}"`)
+        expect(listJson).toContain('Jedna zbiórka')
+        expect((list.images as Record<string, string>)[`att_${HASH}`]).toBe('data:image/jpeg;base64,AA==')
+        // the PDF is listed by name only
+        expect(listJson).not.toContain(`att_${'b'.repeat(64)}`)
+
+        const table = JSON.stringify(buildDocDefinition(model, { layout: 'table', labels, background: false }, images))
+        expect(table).toContain('"Sprawozdania"')
+        expect(table).toContain('"Poprzednie wersje zadań"')
+        expect(table).toContain('Wersja 1 (zastąpiona')
     })
 })

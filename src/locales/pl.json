@@ -161,6 +161,61 @@
       "requirementsCovered": "Pokryte wymagania",
       "noTasks": "Brak zadań",
       "of": "{done} z {total}"
+    },
+    "report": {
+      "title": "Sprawozdanie",
+      "label": "Treść sprawozdania",
+      "placeholder": "Opisz realizację zadania: co zostało zrobione, co się udało, jakie są wnioski…",
+      "written": "napisane",
+      "empty": "jeszcze nienapisane",
+      "attachments": "Załączniki",
+      "attachmentsCount": "{n} załącznik | {n} załączniki | {n} załączników",
+      "noAttachments": "Dodaj zdjęcia lub pliki PDF, np. konspekt, plan pracy albo zdjęcia z wyjazdu.",
+      "add": "Dodaj zdjęcia lub PDF",
+      "adding": "Dodawanie…",
+      "dropHint": "Pliki możesz też przeciągnąć i upuścić tutaj. Duże zdjęcia są zmniejszane.",
+      "download": "Pobierz",
+      "openImage": "Powiększ zdjęcie {name}",
+      "openPdf": "Otwórz plik {name}",
+      "waiting": "Czeka na pobranie z innego urządzenia",
+      "receiving": "Pobieranie… {p}%",
+      "removeTitle": "Usunąć załącznik?",
+      "removeMessage": "Plik zniknie też na urządzeniach, z którymi się synchronizujesz.",
+      "errors": {
+        "unsupported": "{name}: można dodać tylko zdjęcia i pliki PDF.",
+        "too-large": "{name}: plik jest większy niż 20 MB.",
+        "unreadable": "{name}: nie udało się odczytać pliku."
+      }
+    },
+    "opening": {
+      "planning": "Planowanie próby",
+      "planningHint": "Zadania zmieniasz swobodnie. Po otwarciu próby każda zmiana zadania zachowa poprzednią wersję w archiwum.",
+      "open": "Otwórz próbę",
+      "openedOn": "Próba otwarta {date}",
+      "openedHint": "Zadanie zmienisz przyciskiem „Zmień zadanie”. Poprzednia wersja zostaje w archiwum zadania.",
+      "openTitle": "Otworzyć próbę?",
+      "openMessage": "Od otwarcia treść zadań, wymagania i fragmenty idei zmienia się przyciskiem „Zmień zadanie”, a poprzednia wersja zostaje w archiwum. Statusy, sprawozdania i komentarze działają jak dotąd.",
+      "date": "Data otwarcia",
+      "undo": "Cofnij otwarcie",
+      "undoTitle": "Cofnąć otwarcie próby?",
+      "undoMessage": "Zadania znów będzie można zmieniać bez zapisywania wersji. Archiwum dotychczasowych wersji zostanie."
+    },
+    "revision": {
+      "change": "Zmień zadanie",
+      "editing": "Zmieniasz zadanie. Po zapisaniu obecna wersja trafi do archiwum.",
+      "editingNew": "Nowe zadanie w otwartej próbie: opisz je i zapisz.",
+      "reason": "Powód zmiany (opcjonalnie)",
+      "reasonPlaceholder": "np. zgoda kapituły z 3 grudnia",
+      "reasonLabel": "Powód zmiany",
+      "save": "Zapisz zmianę",
+      "saveNew": "Zapisz zadanie",
+      "noContent": "Zadanie nie ma jeszcze treści.",
+      "version": "Wersja {n}",
+      "since": "od {date}",
+      "versionSince": "Wersja {n} · od {date}",
+      "history": "Poprzednie wersje ({n})",
+      "replacedOn": "zastąpiona {date}",
+      "by": "zmiana: {name}"
     }
   },
   "pdf": {
@@ -183,7 +238,17 @@
     "commentsAppendix": "Uwagi",
     "taskRef": "Zad. {n}",
     "requirementRef": "Wym. {label}",
-    "generalRef": "Ogólne"
+    "generalRef": "Ogólne",
+    "reportsInclude": "Dołącz sprawozdania",
+    "historyInclude": "Poprzednie wersje zadań",
+    "report": "Sprawozdanie",
+    "reports": "Sprawozdania",
+    "attachments": "Załączniki",
+    "versions": "Poprzednie wersje zadań",
+    "versionNote": "wersja {n}, zmieniona {date}",
+    "previousVersion": "Wersja {n} (zastąpiona {date})",
+    "reason": "Powód zmiany",
+    "openedOn": "Data otwarcia próby"
   },
   "status": "Status",
   "statusOptions": {
@@ -288,6 +353,7 @@
     "import": "Importuj / scal kopię",
     "importTitle": "Scalić kopię z danymi na tym urządzeniu?",
     "importSummary": "Kopia z {date}: osoby {people}, próby {advancements}, zadania {tasks}. Po scaleniu na tym urządzeniu będzie: osoby {afterPeople}, próby {afterAdvancements}, zadania {afterTasks}.",
+    "importFiles": "W kopii jest {n} plik załącznika. | W kopii są {n} pliki załączników. | W kopii jest {n} plików załączników.",
     "merge": "Scal",
     "imported": "Kopia została scalona z danymi na tym urządzeniu.",
     "exported": "Kopia gotowa.",

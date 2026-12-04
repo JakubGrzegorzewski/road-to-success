@@ -43,3 +43,31 @@ export async function addTask(page: Page, content: string) {
     await textarea.fill(content)
     return textarea
 }
+
+/** A small valid PNG and PDF for attachment tests. */
+export const PHOTO = {
+    name: 'zbiorka.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAALklEQVR4nO3NMQEAMAgAoLkgxjGYya3g5wMFiOx6F/7JKhaLxWKxWCwWi8XilQFzxAEi40yV+wAAAABJRU5ErkJggg==',
+        'base64',
+    ),
+}
+
+export const PDF_FILE = {
+    name: 'konspekt.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(
+        '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n' +
+            '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
+    ),
+}
+
+/** Opens the report of the n-th task (0-based) and attaches files to it. */
+export async function attachToReport(page: Page, files: { name: string; mimeType: string; buffer: Buffer }[], n = 0) {
+    const report = page.locator('details.report').nth(n)
+    if (!(await report.evaluate((el) => (el as HTMLDetailsElement).open))) await report.locator('summary').click()
+    await report.locator('input[type=file]').setInputFiles(files)
+    await expect(report.locator('.attachment')).toHaveCount(files.length)
+    return report
+}

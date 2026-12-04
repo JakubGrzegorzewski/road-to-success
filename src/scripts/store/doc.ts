@@ -5,9 +5,17 @@ import * as Y from 'yjs'
  *
  * meta:            Map { schemaVersion, createdAt }
  * people:          Map<uuid, Map { fullName }>
- * ranksInProgress: Map<uuid, Map { rankId, personId, mentorId, createdAt }>
+ * ranksInProgress: Map<uuid, Map { rankId, personId, mentorId, createdAt, openedAt? }>
  * tasks:           Map<uuid, Map { rankInProgressId, content: Y.Text, status,
- *                                  requirementIds: Map<string, true>, partIdea: string[], order, createdAt }>
+ *                                  requirementIds: Map<string, true>, partIdea: string[], order, createdAt, revisedAt? }>
+ * attachments:     Map<uuid, { taskId, name, type, size, hash, createdAt, width?, height? }>
+ *                  (files of task reports: metadata only, the bytes are in a per-device store keyed by hash,
+ *                   see src/scripts/files)
+ * taskVersions:    Map<uuid, { taskId, content, requirementIds, partIdea, replacedAt, reason, changedById?, changedByName? }>
+ *                  (previous versions of tasks changed after the advancement was opened)
+ * report:<taskId>  root-level Y.Text with the task's report. Root types are identified by name, so two
+ *                  devices starting the same report offline write into one text; a Y.Text created lazily
+ *                  inside the task map would make one of them overwrite the other.
  * comments:        Map<uuid, Map { rankInProgressId, targetType: 'task' | 'requirement' | 'advancement', targetId,
  *                                     taskId (task comments only), authorId, authorName, date, editedAt?,
  *                                     content, resolved?, resolvedAt?, resolvedById? }>
@@ -31,9 +39,11 @@ export interface DocMaps {
     ranksInProgress: Y.Map<RecordMap>;
     tasks: Y.Map<RecordMap>;
     comments: Y.Map<RecordMap>;
+    attachments: Y.Map<unknown>;
+    taskVersions: Y.Map<unknown>;
 }
 
-export const DATA_MAP_NAMES = ['people', 'ranksInProgress', 'tasks', 'comments'] as const
+export const DATA_MAP_NAMES = ['people', 'ranksInProgress', 'tasks', 'comments', 'attachments', 'taskVersions'] as const
 export type DataMapName = (typeof DATA_MAP_NAMES)[number]
 
 let currentDoc = new Y.Doc()
@@ -54,7 +64,20 @@ export function getMaps(doc: Y.Doc = currentDoc): DocMaps {
         ranksInProgress: doc.getMap<RecordMap>('ranksInProgress'),
         tasks: doc.getMap<RecordMap>('tasks'),
         comments: doc.getMap<RecordMap>('comments'),
+        attachments: doc.getMap<unknown>('attachments'),
+        taskVersions: doc.getMap<unknown>('taskVersions'),
     }
+}
+
+export const REPORT_PREFIX = 'report:'
+
+/** The report of a task (a root-level text, see the model above). Getting it does not write anything. */
+export function reportText(taskId: string, doc: Y.Doc = currentDoc): Y.Text {
+    return doc.getText(REPORT_PREFIX + taskId)
+}
+
+export function readReport(taskId: string, doc: Y.Doc = currentDoc): string {
+    return doc.share.has(REPORT_PREFIX + taskId) ? reportText(taskId, doc).toString() : ''
 }
 
 export function ensureMeta(doc: Y.Doc = currentDoc): void {
@@ -129,3 +152,4 @@ export function ensureNestedText(m: RecordMap, key: string): Y.Text {
     m.set(key, created)
     return created
 }
+
