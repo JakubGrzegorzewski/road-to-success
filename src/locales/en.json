@@ -154,7 +154,14 @@
       "removed": "Requirement removed"
     },
     "requirements": "Requirements",
-    "export": "Export to external file"
+    "export": "Export to external file",
+    "progress": {
+      "label": "Advancement progress",
+      "tasksDone": "Tasks completed",
+      "requirementsCovered": "Requirements covered",
+      "noTasks": "No tasks yet",
+      "of": "{done} of {total}"
+    }
   },
   "pdf": {
     "title": "Advancement",

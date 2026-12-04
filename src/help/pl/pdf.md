@@ -13,7 +13,7 @@ Z danych próby aplikacja tworzy dokument PDF – bez internetu i bez wysyłania
 
 ## Podgląd dokumentu
 
-W widoku próby stuknij okrągły przycisk z okiem w prawym dolnym rogu („Podgląd dokumentu”). Ten sam przycisk wraca do edycji. Podgląd pokazuje dokładnie to, co trafi do PDF.
+W widoku próby stuknij przycisk z okiem w prawym dolnym rogu („Podgląd dokumentu”; na telefonie to samo oko, bez napisu). Ten sam przycisk wraca do edycji. Podgląd pokazuje dokładnie to, co trafi do PDF.
 
 ## Opcje podglądu
 

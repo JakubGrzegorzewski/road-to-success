@@ -31,8 +31,8 @@ function go(value: string) {
       grow
       mandatory
       height="64"
-      bg-color="#262F33"
-      color="#6cc4f0"
+      bg-color="var(--slate)"
+      color="#7CC8F0"
       class="mobile-nav"
       :aria-label="t('app.name')"
   >
@@ -60,8 +60,8 @@ function go(value: string) {
 
 <style scoped>
 .mobile-nav {
-  font-family: 'Museo', sans-serif;
-  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.18) !important;
+  font-family: var(--font);
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.06), 0 -6px 18px rgba(0, 0, 0, 0.14) !important;
   /* keep the buttons above the iOS home indicator */
   padding-bottom: var(--safe-bottom);
   height: calc(64px + var(--safe-bottom)) !important;
@@ -71,20 +71,49 @@ function go(value: string) {
   text-transform: none;
   letter-spacing: 0;
   font-size: 12px;
+  font-weight: 500;
   min-width: 0;
   padding: 0 4px;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.mobile-nav :deep(.v-btn__overlay) {
+  opacity: 0 !important;
 }
 
 .mobile-nav :deep(.v-btn--active),
 .mobile-nav :deep(.v-btn--selected) {
-  color: #6cc4f0;
+  color: #7CC8F0;
+  font-weight: 700;
+}
+
+/* active tab: a soft pill behind the icon */
+.mobile-nav :deep(.v-btn__content) > svg,
+.mobile-nav .icon-wrap {
+  border-radius: 999px;
+  transition: background-color 0.2s ease;
 }
 
 .mobile-nav svg {
   width: 24px;
   height: 24px;
   margin-bottom: 2px;
+  box-sizing: content-box;
+  padding: 3px 16px;
+}
+
+.mobile-nav .icon-wrap svg {
+  padding: 0;
+}
+
+.mobile-nav .icon-wrap {
+  padding: 3px 16px;
+  margin-bottom: 2px;
+}
+
+.mobile-nav :deep(.v-btn--active .v-btn__content) > svg,
+.mobile-nav :deep(.v-btn--active) .icon-wrap {
+  background: rgba(124, 200, 240, 0.16);
 }
 
 .icon-wrap {
@@ -94,18 +123,19 @@ function go(value: string) {
 
 .status-dot {
   position: absolute;
-  top: -1px;
-  right: -4px;
+  top: 2px;
+  right: 12px;
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  border: 2px solid #262F33;
+  border: 2px solid var(--slate);
   background: transparent;
+  box-sizing: content-box;
 }
 
-.status-dot.state-synced { background: var(--accent-success); }
-.status-dot.state-alone { background: var(--accent-info); }
-.status-dot.state-connecting { background: var(--accent-warning); }
+.status-dot.state-synced { background: #23A673; }
+.status-dot.state-alone { background: #7CC8F0; }
+.status-dot.state-connecting { background: #E0A526; }
 .status-dot.state-offline,
-.status-dot.state-unsupported { background: var(--accent-error); }
+.status-dot.state-unsupported { background: #E0574C; }
 </style>

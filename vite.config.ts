@@ -53,6 +53,11 @@ export default defineConfig(({ mode }) => ({
                 navigateFallback: '/index.html',
                 navigateFallbackDenylist: [/^\/signal/, /^\/api\//],
                 cleanupOutdatedCaches: true,
+                // the plugin sets these for autoUpdate only with its own registration (injectRegister
+                // 'auto'); main.ts registers the worker itself, so without them the first visit is
+                // not controlled by the worker (not offline-ready) until a reload
+                skipWaiting: true,
+                clientsClaim: true,
                 runtimeCaching: [
                     {
                         urlPattern: ({ url }) => url.pathname.startsWith('/assets/') && url.pathname.includes('-background-'),

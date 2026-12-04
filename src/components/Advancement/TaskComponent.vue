@@ -5,6 +5,7 @@ import ButtonComponent from "@/components/Universal/ButtonComponent.vue";
 import DropDownSelectionComponent from "@/components/Universal/DropDownSelectionComponent.vue";
 import PopupComponent from "@/components/Universal/PopupComponent.vue";
 import { Status, type ITask } from "@/scripts/interfaces.ts";
+import { statusColor } from "@/scripts/statusStyle";
 
 /** Card frame of a task: status selector (+ `header-actions` slot), content slot, delete with confirmation. */
 const props = defineProps<{
@@ -32,27 +33,12 @@ const statusOptions = [
   { value: Status.FAILED, label: 'statusOptions.failed' },
 ];
 
-const getStatusStyle = (status: Status) => {
-  switch (status) {
-    case Status.CREATED:
-      return 'var(--primary-color-light)';
-    case Status.PENDING:
-      return 'var(--accent-warning)';
-    case Status.IN_PROGRESS:
-      return 'var(--accent-info)';
-    case Status.COMPLETED:
-      return 'var(--accent-success)';
-    case Status.FAILED:
-      return 'var(--accent-error)';
-    default:
-      return 'var(--primary-color-light)';
-  }
-};
 </script>
 
 <template>
-<article class="task">
-  <div class="task-content box-shadow" :style="{'border-color': getStatusStyle(props.task.status)}">
+<article class="task" :style="{ '--status-color': statusColor(props.task.status) }">
+  <span v-if="index !== undefined" class="waypoint" aria-hidden="true">{{ index }}</span>
+  <div class="task-content">
     <header class="task-header">
       <h2 v-if="index !== undefined" class="task-number">{{ t('advancement.task.task') }} {{ index }}</h2>
       <div class="task-header-actions">
@@ -61,16 +47,21 @@ const getStatusStyle = (status: Status) => {
             :model-value="props.task.status"
             :options="statusOptions"
             translate-labels
-            styles="width: 180px"
-            :background-color="getStatusStyle(props.task.status)"
+            styles="width: 172px"
+            :dot-color="statusColor(props.task.status)"
             @update:model-value="onStatusChange"
-        />
+        >
+          <template #option="{ option }">
+            <span class="status-option-dot" :style="{ backgroundColor: statusColor(option.value) }" aria-hidden="true" />
+            {{ t(option.label) }}
+          </template>
+        </DropDownSelectionComponent>
       </div>
     </header>
     <slot/>
     <ButtonComponent
         class="task-delete"
-        button-style="error"
+        button-style="danger-ghost"
         :button-text="t('advancement.task.delete')"
         @click="shouldShowAccept = true"
     />
@@ -87,35 +78,55 @@ const getStatusStyle = (status: Status) => {
 
 <style scoped>
 .task {
+  --status-color: var(--status-created);
+  position: relative;
   display: flex;
-  flex-direction: row;
-  align-items: stretch;
-  gap: var(--space-md);
+  flex-direction: column;
+  min-width: 0;
 }
+
+/* the trail: a dashed path from this waypoint to the next one (docs/DESIGN.md) */
+.task::before {
+  content: '';
+  position: absolute;
+  left: calc(-56px + var(--trail-x, 22px) - 1px);
+  top: 20px;
+  bottom: calc(-1 * var(--space-md) - 20px);
+  width: 2px;
+  background: repeating-linear-gradient(to bottom, var(--border-strong) 0 7px, transparent 7px 13px);
+}
+
+.waypoint {
+  position: absolute;
+  left: calc(-56px + var(--trail-x, 22px) - 16px);
+  top: 18px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--status-color);
+  color: white;
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  font-weight: 900;
+  box-shadow: 0 0 0 4px var(--surface);
+  transition: background-color 0.25s ease;
+}
+
 .task-content {
   display: flex;
   flex-direction: column;
-  border-radius: 8px;
-  padding: var(--space-md);
+  border-radius: var(--radius-card);
+  padding: var(--space-md) var(--space-md) var(--space-sm);
   gap: 10px;
-  flex: 2;
   min-width: 0;
   align-items: stretch;
-  @media (prefers-color-scheme: dark) {
-    background-color: var(--primary-color-light);
-    color: var(--background-color);
-  }
-  @media (prefers-color-scheme: light) {
-    background-color: var(--background-color);
-    color: var(--primary-color);
-  }
-  background-image: url("@/assets/images/background.svg");
-  background-repeat: no-repeat;
-  background-size: 600px;
-  background-position: left bottom;
-  background-position-x: -150px;
-  border-style: solid;
-  border-width: 4px;
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 1px solid var(--border);
 }
 
 .task-header {
@@ -135,23 +146,44 @@ const getStatusStyle = (status: Status) => {
 
 .task-number {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-size: var(--text-lg);
+  font-weight: 900;
+}
+
+.status-option-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 4px;
 }
 
 .task-delete {
   align-self: flex-end;
-  margin: 10px;
 }
 
 @media (max-width: 599px) {
+  .task::before {
+    left: calc(-34px + var(--trail-x, 14px) - 1px);
+    top: 16px;
+    bottom: calc(-1 * var(--space-sm) - 16px);
+  }
+  .waypoint {
+    left: calc(-34px + var(--trail-x, 14px) - 13px);
+    top: 14px;
+    width: 26px;
+    height: 26px;
+    font-size: 13px;
+    box-shadow: 0 0 0 3px var(--surface);
+  }
   .task-content {
     padding: var(--space-sm);
-    border-width: 3px;
-    background-size: 420px;
   }
-  .task-delete {
-    margin: 4px 0 0;
+  .task-header {
+    gap: var(--space-xs);
+  }
+  .task-header-actions :deep(.dropdown-root) {
+    width: 150px !important;
   }
 }
 </style>

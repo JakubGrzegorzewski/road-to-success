@@ -68,9 +68,10 @@ function reload() {
   left: -9999px;
   top: 0;
   z-index: 2000;
-  background: var(--secondary-color);
+  background: var(--accent-fill);
   color: white;
   padding: 8px 12px;
+  border-radius: var(--radius-control);
 }
 
 .skip-link:focus {
@@ -78,11 +79,12 @@ function reload() {
 }
 
 .app-banner {
-  margin: var(--space-sm);
+  max-width: 1040px;
+  margin: var(--space-sm) auto 0;
   padding: var(--space-sm) var(--space-md);
-  border-radius: 8px;
-  font-family: 'Museo', sans-serif;
-  font-size: 14px;
+  border-radius: var(--radius-card);
+  font-family: var(--font);
+  font-size: var(--text-sm);
 }
 
 .app-banner.banner-warning {
@@ -90,8 +92,15 @@ function reload() {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
-  background: var(--accent-warning);
-  color: #1f1300;
+  background: var(--accent-warning-soft);
+  border: 1px solid var(--accent-warning);
+  color: var(--on-warning);
+}
+
+@media (max-width: 1063px) {
+  .app-banner {
+    margin: var(--space-sm) var(--space-sm) 0;
+  }
 }
 
 .banner-help {
@@ -106,16 +115,17 @@ function reload() {
   align-items: center;
   justify-content: center;
   padding: var(--space-md);
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(14, 19, 21, 0.6);
 }
 
 .blocking-card {
   max-width: 420px;
   background: var(--surface-raised);
   color: var(--text);
-  border-radius: 12px;
-  padding: var(--space-md);
-  font-family: 'Museo', sans-serif;
+  border-radius: var(--radius-sheet);
+  padding: 24px;
+  box-shadow: var(--shadow-float);
+  font-family: var(--font);
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -34,7 +34,7 @@ const isCheckedVar = defineModel('isChecked', { default: false });
   gap: 6px;
   transition: all 0.2s ease;
   white-space: wrap;
-  font-family: 'Museo', sans-serif;
+  font-family: var(--font);
   width: fit-content;
   flex-direction: row;
 }

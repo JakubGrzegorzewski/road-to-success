@@ -7,7 +7,7 @@ keywords: [status, colour, created, in progress, submitted, completed, failed, w
 related: [zadania, komentarze]
 ---
 
-The status is changed in the top right corner of the task card. The card's border colour matches the status, so the progress of the whole advancement is visible at a glance.
+The status is changed in the top right corner of the task card. The numbered circle on the trail to the left of the card and the dot next to the status have the status colour. The progress bar in the advancement header and on the list is made of segments in the colours of all tasks, so the progress of the whole advancement is visible at a glance.
 
 ## What the statuses mean {#znaczenie-statusow}
 

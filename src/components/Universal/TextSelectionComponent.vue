@@ -130,55 +130,64 @@ function resetSelection() {
   flex-direction: column;
   align-items: stretch;
   min-height: 60px;
-  font-family: 'Museo', sans-serif;
-  font-size: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-family: var(--font);
+  font-size: var(--text-sm);
 }
 
 .snipped-hint {
   margin: 0 0 6px;
-  font-size: 12px;
-  opacity: 0.7;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
 }
 
 .snipped-text {
-  font-size: 1.1em;
-  line-height: 1.7;
+  font-size: var(--text-sm);
+  line-height: 1.75;
   user-select: text;
   cursor: text;
-  @media (prefers-color-scheme: dark) {
-    color: var(--background-color);
-  }
-  @media (prefers-color-scheme: light) {
-    color: var(--primary-color);
-  }
+  color: var(--text);
 }
 
 .snipped-word {
   margin: 0;
-  padding: 0.1em 0.05em;
+  padding: 0.12em 0.05em;
   border-radius: 3px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.12s ease;
+}
+
+@media (hover: hover) {
+  .snipped-word:hover:not(.highlighted) {
+    background-color: var(--accent-soft);
+  }
 }
 
 .snipped-word.highlighted {
-  background-color: var(--accent-info);
+  background-color: var(--accent-fill);
   color: white;
-  font-weight: 500;
 }
 
 .snipped-buttons {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 12px;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.snipped-buttons:not(:empty) {
+  margin-top: 10px;
 }
 
 .snipped-count {
-  font-size: 13px;
-  opacity: 0.8;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin-right: auto;
 }
 
 /* Touch: tap words instead of fighting with native text selection */
@@ -186,11 +195,17 @@ function resetSelection() {
   .snipped-text {
     user-select: none;
     -webkit-user-select: none;
-    font-size: 1.25em;
+    font-size: 16px;
     line-height: 1.9;
   }
   .snipped-word {
     padding: 0.2em 0.1em;
+  }
+}
+
+@media (max-width: 599px) {
+  .snipped {
+    padding: 10px 12px;
   }
 }
 </style>

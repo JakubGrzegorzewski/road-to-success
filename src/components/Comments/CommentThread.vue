@@ -160,7 +160,7 @@ async function copyLink() {
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-  font-family: 'Museo', sans-serif;
+  font-family: var(--font);
 }
 
 .empty {

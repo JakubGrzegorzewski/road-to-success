@@ -89,6 +89,8 @@ const statusKey: Record<Status, string> = {
 
 <style scoped>
 h1 {
+  font-weight: 700;
+  letter-spacing: normal;
   margin: 10mm 0 8px;
   text-align: center;
 }
@@ -174,7 +176,7 @@ h2 {
 }
 
 .report-container {
-  font-family: 'Museo', sans-serif;
+  font-family: var(--font);
   background: white;
   width: 210mm;
   max-width: 100%;

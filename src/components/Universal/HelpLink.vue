@@ -57,7 +57,7 @@ const href = computed(() => {
   height: 22px;
   border-radius: 50%;
   border: 1.5px solid currentColor;
-  font-family: 'Museo', sans-serif;
+  font-family: var(--font);
   font-size: 13px;
   font-weight: 700;
   line-height: 1;

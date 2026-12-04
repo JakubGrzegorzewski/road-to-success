@@ -38,9 +38,9 @@ onMounted(async () => {
         <h2 v-else>{{ t('user.addUser') }}</h2>
         <p v-if="isFirst" class="hint">{{ t('user.firstUserHint') }}</p>
         <label for="person-name">{{ t('user.nameRankCombo') }}</label>
-        <input id="person-name" v-model="fullName" required autocomplete="name" enterkeyhint="done" />
+        <input id="person-name" v-model="fullName" class="text-input-component" required autocomplete="name" enterkeyhint="done" />
       </div>
-      <ButtonComponent type="submit" class="submit" :button-text="t('edit.add')" block />
+      <ButtonComponent type="submit" class="submit" :button-text="t('edit.add')" button-style="primary" block />
       <PopupComponent
           v-if="popupMessage"
           :title="popupMessage"
@@ -52,61 +52,55 @@ onMounted(async () => {
 
 <style scoped>
 .form {
-  max-width: 640px;
-  margin: 24px auto;
+  max-width: 560px;
+  margin: var(--space-lg) auto;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 12px;
-  padding: 20px;
-  border-radius: 10px;
-  background: var(--primary-color-light, rgba(30,47,92,0.04));
-  box-shadow: 0 6px 18px rgba(0,0,0,0.06);
-  font-family: 'Museo', sans-serif;
-  color: var(--background-color);
+  gap: var(--space-md);
+  padding: 28px;
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  font-family: var(--font);
+  color: var(--text);
 }
 
 h2 {
   margin: 0 0 8px;
+  font-size: var(--text-xl);
+  font-weight: 900;
 }
 
 .hint {
-  margin: 0 0 12px;
-  opacity: 0.85;
-  font-size: 14px;
+  margin: 0 0 var(--space-md);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
 }
 
 label {
   display: block;
-  font-size: 0.95rem;
+  font-size: var(--text-sm);
   margin-bottom: 6px;
-  font-weight: 500;
+  font-weight: 700;
 }
 
 input {
-  padding: 8px 12px;
   min-height: 44px;
-  font-size: 16px;
-  border-radius: 6px;
-  border: 1px solid rgba(0,0,0,0.08);
-  background: var(--background-color);
-  color: var(--primary-color);
-  width: 100%;
-  box-sizing: border-box;
-}
-
-input:focus {
-  outline: 2px solid var(--secondary-color);
-  outline-offset: 2px;
 }
 
 .submit {
-  justify-self: center;
+  justify-self: end;
+  min-width: 120px;
 }
 
 @media (max-width: 600px) {
   .form {
     padding: var(--space-md) var(--space-sm);
     margin: var(--space-sm);
+  }
+  .submit {
+    justify-self: stretch;
   }
 }
 </style>

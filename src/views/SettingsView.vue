@@ -118,7 +118,7 @@ async function askPersist() {
 
 <template>
   <div class="page">
-    <h1>{{ t('settings.title') }}</h1>
+    <h1 class="page-title">{{ t('settings.title') }}</h1>
 
     <section class="card">
       <h2>{{ t('settings.language') }}</h2>
@@ -175,30 +175,32 @@ async function askPersist() {
 .page {
   max-width: 720px;
   margin: 0 auto;
-  padding: var(--space-md);
-  font-family: 'Museo', sans-serif;
+  padding: 0 var(--space-md) var(--space-lg);
+  font-family: var(--font);
 }
 
 h1 {
-  margin: var(--space-md) 0;
+  margin-bottom: var(--space-md);
 }
 
 h2 {
-  font-size: 1.05rem;
+  font-size: var(--text-md);
   margin: 0 0 var(--space-xs);
 }
 
 .card {
   background: var(--surface-raised);
   color: var(--text);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border);
   padding: var(--space-md);
-  margin-bottom: var(--space-md);
-  box-shadow: 0 4px 14px var(--shadow-light);
+  margin-bottom: var(--space-sm);
 }
 
 .card p {
-  line-height: 1.5;
+  line-height: 1.55;
+  margin: 0 0 var(--space-sm);
+  max-width: 68ch;
 }
 
 .with-help {
@@ -209,10 +211,15 @@ h2 {
 
 .muted {
   color: var(--text-muted);
+  font-size: var(--text-sm);
 }
 
 .small {
-  font-size: 13px;
+  font-size: var(--text-xs);
+}
+
+.card p.small {
+  margin: var(--space-sm) 0 0;
 }
 
 .status {
@@ -237,7 +244,7 @@ h2 {
 
 @media (max-width: 599px) {
   .page {
-    padding: var(--space-sm);
+    padding: 0 var(--space-sm) var(--space-md);
   }
   .card {
     padding: var(--space-sm) var(--space-sm) var(--space-md);

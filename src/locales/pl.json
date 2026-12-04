@@ -154,7 +154,14 @@
       "removed": "Wymaganie usunięte"
     },
     "requirements": "Wymagania",
-    "export" : "Eksportuj do pliku zewnętrznego"
+    "export" : "Eksportuj do pliku zewnętrznego",
+    "progress": {
+      "label": "Postęp próby",
+      "tasksDone": "Zakończone zadania",
+      "requirementsCovered": "Pokryte wymagania",
+      "noTasks": "Brak zadań",
+      "of": "{done} z {total}"
+    }
   },
   "pdf": {
     "title": "Próba",

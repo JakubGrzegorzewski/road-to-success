@@ -5,6 +5,7 @@ Aplikacja do planowania i prowadzenia prób na stopnie harcerskie i instruktorsk
 - Plan architektury: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Co zostało zrobione i czym różni się od planu: [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md)
 - Komentarze opiekuna i zakładka Pomoc (plan i stan wdrożenia): [docs/COMMENTS-AND-HELP.md](docs/COMMENTS-AND-HELP.md)
+- Wygląd: brief, kolory, typografia i zasady („szlak”): [docs/DESIGN.md](docs/DESIGN.md)
 
 ## W skrócie
 

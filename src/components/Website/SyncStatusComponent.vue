@@ -42,10 +42,12 @@ const detail = computed(() => {
   min-height: 32px;
   padding: 4px 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   color: white;
   text-decoration: none;
-  font-family: 'Museo', sans-serif;
+  font-family: var(--font);
+  font-weight: 500;
   font-size: 13px;
   white-space: nowrap;
 }
@@ -71,11 +73,12 @@ const detail = computed(() => {
   background: #9aa5ab;
 }
 
-.state-synced .dot { background: var(--accent-success); }
-.state-alone .dot { background: var(--accent-info); }
-.state-connecting .dot { background: var(--accent-warning); animation: pulse 1.4s ease-in-out infinite; }
+/* fixed colours: the chip always sits on the dark bar */
+.state-synced .dot { background: #23A673; }
+.state-alone .dot { background: #7CC8F0; }
+.state-connecting .dot { background: #E0A526; animation: pulse 1.4s ease-in-out infinite; }
 .state-offline .dot,
-.state-unsupported .dot { background: var(--accent-error); }
+.state-unsupported .dot { background: #E0574C; }
 
 .compact {
   padding: 4px 10px;

@@ -86,7 +86,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(14, 19, 21, 0.5);
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 
@@ -98,10 +98,11 @@ onBeforeUnmount(() => {
   overscroll-behavior: contain;
   background: var(--surface-raised);
   color: var(--text);
-  border-radius: 14px;
-  padding: 16px 18px 18px;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25);
-  font-family: 'Museo', sans-serif;
+  border-radius: var(--radius-sheet);
+  border: 1px solid var(--border);
+  padding: 18px 20px 20px;
+  box-shadow: var(--shadow-float);
+  font-family: var(--font);
 }
 
 .sheet-header {
@@ -114,7 +115,7 @@ onBeforeUnmount(() => {
 
 .sheet-header h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 
 .sheet-close {
@@ -132,9 +133,9 @@ onBeforeUnmount(() => {
 
 .subtitle {
   margin: 0 0 12px;
-  font-size: 14px;
-  line-height: 1.45;
-  opacity: 0.85;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--text-muted);
   white-space: pre-wrap;
   max-height: 6.5em;
   overflow: hidden;
@@ -150,7 +151,8 @@ onBeforeUnmount(() => {
     max-width: 100%;
     max-height: calc(var(--vvh) - 24px);
     margin-bottom: var(--keyboard);
-    border-radius: 16px 16px 0 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    border-bottom: none;
     padding: 12px 14px calc(14px + var(--safe-bottom));
   }
   .sheet::before {
@@ -159,7 +161,7 @@ onBeforeUnmount(() => {
     width: 40px;
     height: 4px;
     border-radius: 2px;
-    background: var(--border);
+    background: var(--border-strong);
     margin: 0 auto 8px;
   }
 }

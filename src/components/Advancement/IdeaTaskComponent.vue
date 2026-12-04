@@ -64,7 +64,7 @@ const threadInline = computed(() => comments.isOpen(commentKey.value) && !commen
       />
       <CollaborativeTextarea :task-id="props.task.id" :placeholder="t('advancement.task.placeholder')" :label="t('advancement.task.content')" />
 
-      <h3>{{ t("advancement.requirements") }}</h3>
+      <h3 v-if="isWide" class="section-label">{{ t("advancement.requirements") }}</h3>
 
       <!-- wide screens: compact buttons with the full text on hover -->
       <div v-if="isWide" class="task-requirements">
@@ -72,7 +72,7 @@ const threadInline = computed(() => comments.isOpen(commentKey.value) && !commen
             v-for="requirement in requirements"
             :key="requirement.id"
             :button-text="label(requirement)"
-            :buttonStyle="selected.has(requirement.id) ? 'primary' : 'default'"
+            :buttonStyle="selected.has(requirement.id) ? 'primary' : 'default-light'"
             :button-hint="requirement.content"
             :aria-pressed="selected.has(requirement.id)"
             @click="toggleRequirement(requirement)"
@@ -106,6 +106,12 @@ const threadInline = computed(() => comments.isOpen(commentKey.value) && !commen
 h3 {
   margin: 0;
 }
+.section-label {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: -6px;
+}
 .task-anchor {
   scroll-margin-top: 80px;
 }
@@ -116,10 +122,13 @@ h3 {
   padding-top: var(--space-sm);
   border-top: 1px solid var(--border);
 }
+.task-comments h3 {
+  font-size: var(--text-md);
+}
 .task-content {
   display: flex;
   flex-direction: column;
-  padding: var(--space-md);
+  padding: var(--space-xs) 0 0;
   align-items: stretch;
   gap: var(--space-md);
   min-width: 0;
@@ -129,7 +138,25 @@ h3 {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 6px;
+}
+
+.task-requirements :deep(.button) {
+  min-width: 42px;
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.requirement-picker {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0 12px;
+}
+
+.requirement-picker[open] {
+  padding-bottom: 12px;
 }
 
 .requirement-picker summary {
@@ -137,7 +164,29 @@ h3 {
   min-height: var(--touch-target);
   display: flex;
   align-items: center;
-  font-weight: 500;
+  gap: 10px;
+  font-weight: 700;
+  list-style: none;
+}
+
+.requirement-picker summary::-webkit-details-marker {
+  display: none;
+}
+
+.requirement-picker summary::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+  opacity: 0.7;
+}
+
+.requirement-picker[open] summary::before {
+  transform: rotate(45deg);
 }
 
 .requirement-picker ul {
@@ -155,29 +204,30 @@ h3 {
   align-items: flex-start;
   min-height: var(--touch-target);
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--border);
-  font-size: 14px;
-  line-height: 1.4;
+  font-size: var(--text-sm);
+  line-height: 1.45;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .requirement-option.checked {
   border-color: var(--secondary-color);
-  background: rgba(50, 158, 213, 0.12);
+  background: var(--accent-soft);
 }
 
 .requirement-option input {
   width: 20px;
   height: 20px;
   flex: none;
-  margin-top: 1px;
-  accent-color: var(--secondary-color);
+  margin-top: 0;
+  accent-color: var(--accent-fill);
 }
 
 @media (max-width: 599px) {
   .task-content {
-    padding: var(--space-xs) 0;
+    padding: var(--space-2xs) 0 0;
     gap: var(--space-sm);
   }
 }

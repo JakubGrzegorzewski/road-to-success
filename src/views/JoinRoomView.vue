@@ -86,7 +86,7 @@ async function choose(mode: 'merge' | 'replace') {
   margin: var(--space-lg) auto;
   padding: var(--space-md);
   text-align: center;
-  font-family: 'Museo', sans-serif;
+  font-family: var(--font);
   display: flex;
   flex-direction: column;
   align-items: center;
