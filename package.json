@@ -15,7 +15,8 @@
     "help:screens": "HELP_SCREENS=1 playwright test --project=help-screens",
     "verify": "npm run typecheck && npm test && npm run build && npm run test:worker",
     "worker:dev": "npm run build && wrangler dev",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy --env=\"\"",
+    "deploy:dev": "npm run build && wrangler deploy --env dev"
   },
   "dependencies": {
     "dexie": "^4.4.4",

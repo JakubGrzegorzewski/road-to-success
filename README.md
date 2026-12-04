@@ -48,10 +48,19 @@ Jedna ścieżka: statyczna aplikacja i Worker w jednym projekcie (`wrangler.json
 
 ```bash
 npx wrangler login
-npm run deploy                     # vite build + wrangler deploy
+npm run deploy                     # vite build + wrangler deploy (produkcja)
 ```
 
 GitHub Actions (`.github/workflows/deploy.yml`) na każdym pushu i PR uruchamia typecheck, testy, build, test Workera i E2E. Po pushu do `main` wdraża aplikację, jeśli repozytorium ma sekrety `CLOUDFLARE_API_TOKEN` i `CLOUDFLARE_ACCOUNT_ID`.
+
+### Wersja deweloperska (`dev.site.com`)
+
+Push do gałęzi `dev` wdraża osobny Worker `road-to-success-dev` (środowisko `env.dev` w `wrangler.jsonc`) pod domeną `dev.site.com`. Ma własny Durable Object i limit zapytań, więc nie miesza się z produkcją. Domena musi należeć do strefy na koncie Cloudflare, a nazwa `dev` nie może mieć już rekordu CNAME (rekord DNS i certyfikat Cloudflare tworzy sam przy wdrożeniu). Token API najprościej utworzyć z szablonu „Edit Cloudflare Workers” z dostępem do tej strefy.
+
+```bash
+npm run deploy:dev                                # ręcznie, bez GitHub Actions
+npx wrangler secret put TURN_KEY_ID --env dev    # sekrety TURN ustawia się osobno dla dev
+```
 
 ### TURN (łączenie przez sieci komórkowe)
 

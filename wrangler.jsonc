@@ -25,5 +25,28 @@
   },
   // Secrets (wrangler secret put …): TURN_KEY_ID + TURN_KEY_API_TOKEN (Cloudflare TURN) or TURN_SHARED_SECRET (coturn)
   // The app stores nothing on the server; request logs are off.
-  "observability": { "enabled": false }
+  "observability": { "enabled": false },
+
+  // Dev site: `wrangler deploy --env dev` (GitHub Actions does this on every push to the `dev` branch).
+  // A separate Worker with its own Durable Object, so dev never touches production rooms.
+  // assets, observability and compatibility_date are inherited; bindings and vars are not, so they are repeated here.
+  // The custom domain needs its zone (site.com) in the same Cloudflare account; Cloudflare creates the DNS record and certificate.
+  "env": {
+    "dev": {
+      "name": "road-to-success-dev",
+      "routes": [{ "pattern": "dev.site.com", "custom_domain": true }],
+      "durable_objects": {
+        "bindings": [{ "name": "SIGNAL", "class_name": "SignalRoom" }]
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SignalRoom"] }],
+      // own namespace, so dev traffic does not count against the production limit
+      "ratelimits": [
+        { "name": "RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
+      ],
+      "vars": {
+        "TURN_TTL": "14400"
+      }
+      // TURN secrets are per Worker: npx wrangler secret put TURN_KEY_ID --env dev (and the others)
+    }
+  }
 }
