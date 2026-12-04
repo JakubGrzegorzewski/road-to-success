@@ -27,14 +27,15 @@
   // The app stores nothing on the server; request logs are off.
   "observability": { "enabled": false },
 
-  // Dev site: `wrangler deploy --env dev` (GitHub Actions does this on every push to the `dev` branch).
+  // Dev site (dev.grzegorzewski.app): every push to the `dev` branch runs `wrangler deploy --env dev`.
   // A separate Worker with its own Durable Object, so dev never touches production rooms.
   // assets, observability and compatibility_date are inherited; bindings and vars are not, so they are repeated here.
-  // The custom domain needs its zone (site.com) in the same Cloudflare account; Cloudflare creates the DNS record and certificate.
+  // Deployed by Cloudflare Workers Builds: Worker road-to-success-dev, production branch `dev`, deploy command `npx wrangler deploy --env dev`.
+  // Cloudflare creates the DNS record and certificate for the custom domain (zone grzegorzewski.app, same account).
   "env": {
     "dev": {
       "name": "road-to-success-dev",
-      "routes": [{ "pattern": "dev.site.com", "custom_domain": true }],
+      "routes": [{ "pattern": "dev.grzegorzewski.app", "custom_domain": true }],
       "durable_objects": {
         "bindings": [{ "name": "SIGNAL", "class_name": "SignalRoom" }]
       },
