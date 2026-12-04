@@ -18,6 +18,8 @@ const props = withDefaults(defineProps<{
   disabled?: boolean,
   styles?: string,
   backgroundColor?: string,
+  /** Coloured dot before the value (task status). */
+  dotColor?: string,
   /** Option labels are i18n keys. */
   translateLabels?: boolean,
   /** Stretch to the container width. */
@@ -133,9 +135,10 @@ watch(() => props.modelValue, () => {
         @click="toggle"
         @keydown="onKeydown"
     >
+      <span v-if="dotColor" class="dropdown-dot" :style="{ backgroundColor: dotColor }" aria-hidden="true" />
       <span class="dropdown-value" v-if="selectedOption">{{ labelOf(selectedOption) }}</span>
       <span class="dropdown-placeholder" v-else>{{ placeholder || '—' }}</span>
-      <span class="dropdown-arrow" :class="{ 'open': isOpen }" aria-hidden="true">➤</span>
+      <svg class="dropdown-arrow" :class="{ 'open': isOpen }" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </div>
     <transition name="dropdown-fade">
       <div v-show="isOpen" class="dropdown-popover">
@@ -167,14 +170,17 @@ watch(() => props.modelValue, () => {
 
 <style scoped>
 .dropdown-label {
-  font-family: 'Museo', sans-serif;
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
 .dropdown-root {
   position: relative;
   width: 240px;
   max-width: 100%;
-  font-family: 'Museo', sans-serif;
+  font-family: var(--font);
 }
 .dropdown-root.block {
   width: 100%;
@@ -190,34 +196,36 @@ watch(() => props.modelValue, () => {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
-  min-height: 34px;
-  border-radius: 6px;
-  font-size: 14px;
+  padding: 7px 10px 7px 12px;
+  min-height: 40px;
+  border-radius: var(--radius-control);
+  font-size: var(--text-sm);
+  font-weight: 500;
   line-height: 1.4;
   position: relative;
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
-@media (prefers-color-scheme: dark) {
-  .dropdown-trigger {
-    background: var(--primary-color-light);
-    color: var(--background-color);
+@media (hover: hover) {
+  .dropdown-trigger:hover {
+    border-color: var(--text-muted);
   }
 }
-@media (prefers-color-scheme: light) {
-  .dropdown-trigger {
-    background: var(--background-color);
-    color: var(--primary-color);
-    box-shadow: inset 0 0 0 1px var(--border);
-  }
+
+.dropdown-trigger[aria-expanded="true"] {
+  border-color: var(--secondary-color);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 /* status colours: always light text on the coloured background */
 .dropdown-trigger.colored {
   color: white !important;
-  box-shadow: none;
-  font-weight: 500;
+  border-color: transparent;
+  font-weight: 700;
 }
 
 .dropdown-trigger:focus-visible {
@@ -231,50 +239,48 @@ watch(() => props.modelValue, () => {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.dropdown-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 8%, transparent);
+}
 .dropdown-placeholder {
   flex: 1;
-  color: #777;
-}
-@media (prefers-color-scheme: dark) {
-  .dropdown-placeholder {
-    color: #999;
-  }
+  color: var(--text-muted);
 }
 
 .dropdown-arrow {
-  transform: rotate(90deg);
-  transition: transform 0.2s;
-  font-size: 12px;
+  flex: none;
+  width: 16px;
+  height: 16px;
   margin-left: auto;
+  opacity: 0.75;
+  transition: transform 0.2s ease;
 }
 .dropdown-arrow.open {
-  transform: rotate(270deg);
+  transform: rotate(180deg);
 }
 
 .dropdown-popover {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   left: 0;
   z-index: 20;
   width: 100%;
   min-width: 180px;
-  background: var(--background-color);
-  border: 1px solid var(--background-color);
-  border-radius: 6px;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-float);
   overflow: hidden;
-}
-@media (prefers-color-scheme: dark) {
-  .dropdown-popover {
-    background: var(--primary-color);
-    border-color: var(--primary-color-light);
-  }
 }
 
 .dropdown-list {
   list-style: none;
   margin: 0;
-  padding: 4px 0;
+  padding: 4px;
   max-height: min(280px, 50dvh);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -282,37 +288,27 @@ watch(() => props.modelValue, () => {
 }
 
 .dropdown-item {
-  padding: 6px 12px;
-  font-size: 14px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: var(--text-sm);
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: 6px;
   user-select: none;
-  transition: background 0.15s, color 0.15s;
-  color: var(--primary-color);
+  transition: background 0.12s, color 0.12s;
+  color: var(--text);
 }
 .dropdown-item.is-disabled {
   cursor: not-allowed;
   opacity: 0.4;
 }
 .dropdown-item.is-hover:not(.is-disabled) {
-  background: #f0f6ff;
+  background: var(--accent-soft);
 }
 .dropdown-item.is-active {
-  font-weight: 600;
-  background: #e3efff;
-}
-@media (prefers-color-scheme: dark) {
-  .dropdown-item {
-    color: var(--background-color);
-  }
-  .dropdown-item.is-hover:not(.is-disabled) {
-    background: var(--primary-color-light);
-  }
-  .dropdown-item.is-active {
-    background: var(--secondary-color);
-  }
+  font-weight: 700;
+  color: var(--secondary-color);
 }
 
 @media (pointer: coarse) {
@@ -344,12 +340,7 @@ watch(() => props.modelValue, () => {
   background: transparent;
 }
 .dropdown-list::-webkit-scrollbar-thumb {
-  background: #c4c4c4;
+  background: var(--border-strong);
   border-radius: 4px;
-}
-@media (prefers-color-scheme: dark) {
-  .dropdown-list::-webkit-scrollbar-thumb {
-    background: var(--primary-color-light);
-  }
 }
 </style>

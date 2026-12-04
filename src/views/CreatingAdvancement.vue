@@ -9,6 +9,7 @@ import PopupComponent from "@/components/Universal/PopupComponent.vue";
 import AsSimpleAdvancementComponent from "@/components/Advancement/AsSimpleAdvancementComponent.vue";
 import AsTableAdvancementComponent from "@/components/Advancement/AsTableAdvancementComponent.vue";
 import EyeIconComponent from "@/components/Universal/Icons/EyeIconComponent.vue";
+import TrailProgressComponent from "@/components/Advancement/TrailProgressComponent.vue";
 import HelpLink from "@/components/Universal/HelpLink.vue";
 import CommentButton from "@/components/Comments/CommentButton.vue";
 import CommentSheet from "@/components/Comments/CommentSheet.vue";
@@ -24,7 +25,7 @@ import { Requirement, requirementLabel } from "@/scripts/database/Requirement.ts
 import { Task } from "@/scripts/database/Task.ts";
 import { Comment, groupByTarget, openCount, type CommentTargetKey } from "@/scripts/database/Comment";
 import { commentPrefs, loadCommentPrefs, markCommentsSeen } from "@/scripts/commentPrefs";
-import { getIdeaSegments, isDarkMode } from "@/scripts/helperFunctions.ts";
+import { getIdeaSegments } from "@/scripts/helperFunctions.ts";
 import { rankBackgroundUrl, rankIconUrl } from "@/scripts/rankAssets";
 import { buildAdvancementViewModel } from "@/scripts/pdf/advancementViewModel";
 import { buildAdvancementPdf, loadPdfMake, pdfFileName, type PdfLabels, type PdfLayout } from "@/scripts/pdf/buildAdvancementPdf";
@@ -53,6 +54,9 @@ const requirements = computed(() => Requirement.findByRankId(rank.value?.id));
 const mentee = computed(() => people.value.find(p => p.id === rankInProgress.value?.personId));
 const mentor = computed(() => people.value.find(p => p.id === rankInProgress.value?.mentorId));
 const coveredRequirements = computed(() => new Set(tasks.value.flatMap(task => task.requirementIds)));
+const coveredCount = computed(() => requirements.value.filter(r => coveredRequirements.value.has(r.id)).length);
+const completedCount = computed(() => tasks.value.filter(task => task.status === Status.COMPLETED).length);
+const taskStatuses = computed(() => tasks.value.map(task => task.status));
 const ideaSegments = computed(() => (rank.value ? getIdeaSegments(rank.value.idea, tasks.value) : []));
 const rankOptions = Rank.list().map(r => ({ value: r.id, label: r.fullName }));
 const peopleOptions = computed(() => people.value.map(p => ({ value: p.id, label: p.fullName })));
@@ -387,46 +391,71 @@ function print(): void {
   </div>
 
   <template v-else-if="rankInProgress && rank">
-    <section v-if="isPdfHidden" class="rank">
-      <div class="rank-details">
-        <div class="option-selection">
+    <section v-if="isPdfHidden" class="rank" :style="{ '--rank-color': rank.colorHex }">
+      <header class="rank-header">
+        <div class="rank-heading">
+          <span v-if="rankIconUrl(rank)" class="rank-badge"><img :src="rankIconUrl(rank)" alt="" /></span>
+          <h1 class="rank-title">{{ rank.fullName }}</h1>
+        </div>
+
+        <div class="rank-details">
           <div class="field">
             <DropDownSelectionComponent
                 :model-value="rankInProgress.rankId"
                 :label="t('advancement.select') + ':'"
                 :options="rankOptions"
-                :block="isMobile"
+                block
                 @update:model-value="requestRankChange"
             />
           </div>
-        </div>
-        <div class="option-selection">
           <div class="field">
             <DropDownSelectionComponent
                 :model-value="rankInProgress.personId"
                 :label="t('advancement.selectMentee') + ':'"
                 :options="peopleOptions"
-                :block="isMobile"
+                block
                 @update:model-value="setMentee"
             />
           </div>
-          <div class="field">
-            <DropDownSelectionComponent
-                :model-value="rankInProgress.mentorId"
-                :label="t('advancement.selectMentor') + ':'"
-                :options="peopleOptions"
-                :block="isMobile"
-                @update:model-value="setMentor"
-            />
+          <div class="field field-with-action">
+            <div class="field">
+              <DropDownSelectionComponent
+                  :model-value="rankInProgress.mentorId"
+                  :label="t('advancement.selectMentor') + ':'"
+                  :options="peopleOptions"
+                  block
+                  @update:model-value="setMentor"
+              />
+            </div>
+            <router-link :to="'/dodaj-osobe/'" class="add-button" :aria-label="t('advancement.addPerson')" :title="t('advancement.addPerson')">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9 10.5a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5M19 8v6M22 11h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </router-link>
           </div>
-          <router-link :to="'/dodaj-osobe/'" class="add-button" :aria-label="t('advancement.addPerson')" :title="t('advancement.addPerson')">+</router-link>
         </div>
-      </div>
 
-      <h1 class="rank-title">{{ rank.fullName }}</h1>
-      <details v-if="rank.startRequirements.length > 0 && rank.endRequirements.length > 0">
+        <div class="progress" :aria-label="t('advancement.progress.label')" role="group">
+          <TrailProgressComponent :statuses="taskStatuses" class="progress-bar" />
+          <div class="stats">
+            <p class="stat">
+              <span class="stat-label">{{ t('advancement.progress.tasksDone') }}</span>
+              <span class="stat-value">{{ t('advancement.progress.of', { done: completedCount, total: tasks.length }) }}</span>
+            </p>
+            <p class="stat">
+              <span class="stat-label">{{ t('advancement.progress.requirementsCovered') }}</span>
+              <span class="stat-value">{{ t('advancement.progress.of', { done: coveredCount, total: requirements.length }) }}</span>
+            </p>
+          </div>
+        </div>
+      </header>
+
+      <section class="idea-block" aria-labelledby="idea-title">
+        <h2 id="idea-title" class="idea-title">{{ t('advancement.idea') }}</h2>
+        <p class="idea"><template v-for="(segment, i) in ideaSegments" :key="i"><span :class="{ 'idea-part-highlight': segment.highlighted }">{{ segment.text }}</span></template></p>
+      </section>
+
+      <details v-if="rank.startRequirements.length > 0 && rank.endRequirements.length > 0" class="disclosure">
         <summary>{{ t('advancement.requirement.showRequirements') }}</summary>
-        <div class="requirement-item box-shadow general-requirements">
+        <div class="general-requirements">
           <h3>{{ t('advancement.requirement.start') }}</h3>
           <ul>
             <li v-for="req in rank.startRequirements" :key="req">{{ req }}</li>
@@ -438,18 +467,13 @@ function print(): void {
         </div>
       </details>
 
-      <p class="idea"><template v-for="(segment, i) in ideaSegments" :key="i"><span :class="{ 'idea-part-highlight': segment.highlighted }">{{ segment.text }}</span></template></p>
-
-      <details ref="requirementsDetails">
+      <details ref="requirementsDetails" class="disclosure">
         <summary>{{ t('advancement.requirement.showSelected') }}</summary>
         <div class="requirements-collapsed">
-          <div v-for="requirement in requirements" :id="anchorIdFor(`req:${requirement.id}`)" :key="requirement.id" class="requirement-item box-shadow">
+          <div v-for="requirement in requirements" :id="anchorIdFor(`req:${requirement.id}`)" :key="requirement.id" class="requirement-item" :class="{ covered: coveredRequirements.has(requirement.id) }">
             <div class="requirement-item-head">
               <CommentButton :target-key="`req:${requirement.id}`" />
-              <div
-                  class="requirement-item-status"
-                  :style="{ backgroundColor: coveredRequirements.has(requirement.id) ? 'var(--accent-success)' : 'var(--accent-error)' }"
-              >
+              <div class="requirement-item-status">
                 {{ coveredRequirements.has(requirement.id) ? "✔ " + t('advancement.requirement.added') : "✕ " + t('advancement.requirement.notAdded') }}
               </div>
             </div>
@@ -462,7 +486,7 @@ function print(): void {
       <GeneralComments />
     </section>
 
-    <section v-if="isPdfHidden" class="rank-content">
+    <section v-if="isPdfHidden" class="rank-content" :aria-label="t('advancement.task.tasks')">
       <IdeaTaskComponent
           v-for="(task, index) in tasks"
           :key="task.id"
@@ -471,12 +495,21 @@ function print(): void {
           :rank="rank"
           :requirements="requirements"
       />
-      <ButtonComponent
-          class="add-task-button"
-          :button-text="t('advancement.task.add')"
-          :buttonStyle="isDarkMode() ? 'default-light' : 'default'"
-          @click="addTask"
-      />
+      <div class="trail-end">
+        <span class="trail-star" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 5.9 6.4.7-4.8 4.3 1.3 6.3L12 16.8 6.4 20l1.3-6.3-4.8-4.3 6.4-.7z" fill="currentColor"/></svg>
+        </span>
+        <ButtonComponent
+            class="add-task-button"
+            :button-text="t('advancement.task.add')"
+            button-style="primary"
+            @click="addTask"
+        >
+          <template #icon>
+            <svg class="add-task-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          </template>
+        </ButtonComponent>
+      </div>
     </section>
 
     <section v-else class="preview">
@@ -518,9 +551,9 @@ function print(): void {
         :title="isPdfHidden ? t('advancement.preview') : t('advancement.backToEdit')"
         @click="isPdfHidden = !isPdfHidden"
     >
-      <EyeIconComponent color="var(--primary-color)" :model-value="isPdfHidden" />
+      <EyeIconComponent color="currentColor" :model-value="isPdfHidden" />
+      <span class="fab-label" aria-hidden="true">{{ isPdfHidden ? t('advancement.preview') : t('advancement.backToEdit') }}</span>
     </button>
-    <img v-if="isPdfHidden && rankIconUrl(rank)" :src="rankIconUrl(rank)" class="rank-watermark" alt=""/>
 
     <CommentSheet v-if="sheetKey" :key="sheetKey" :target-key="sheetKey" :subtitle="sheetSubtitle" />
     <PopupComponent
@@ -553,7 +586,8 @@ function print(): void {
   justify-content: center;
   align-items: center;
   min-height: 50vh;
-  font-family: 'Museo', sans-serif;
+  font-family: var(--font);
+  color: var(--text-muted);
 }
 
 .missing {
@@ -561,56 +595,350 @@ function print(): void {
   margin: var(--space-lg) auto;
   padding: var(--space-md);
   text-align: center;
-  font-family: 'Museo', sans-serif;
+  font-family: var(--font);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-sm);
 }
 
+/* ------------------------------------------------------------ header */
 .rank {
-  padding: var(--space-lg);
-  padding-bottom: 0;
-  font-family: 'Museo', sans-serif;
+  --rank-color: var(--text-muted);
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-lg) var(--space-md) 0;
+  font-family: var(--font);
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-md);
 }
 
-.rank-title {
-  margin: 20px 0 0;
+.rank-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--border);
 }
 
-.idea {
-  text-align: justify;
-  line-height: 1.6;
+.rank-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.rank-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--rank-color) 10%, var(--surface-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rank-color) 20%, transparent);
+}
+
+.rank-badge img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+}
+
+@media (prefers-color-scheme: dark) {
+  .rank-badge {
+    background: rgba(255, 255, 255, 0.92);
+  }
+}
+
+.rank-title {
   margin: 0;
 }
 
+.rank-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm) var(--space-md);
+  align-items: end;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field-with-action {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: var(--space-xs);
+}
+
+.field-with-action > .field {
+  flex: 1 1 auto;
+}
+
+.add-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-raised);
+  color: var(--secondary-color);
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.add-button svg {
+  width: 100%;
+  height: 100%;
+}
+
+@media (hover: hover) {
+  .add-button:hover {
+    background: var(--accent-soft);
+    border-color: var(--secondary-color);
+  }
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.progress-bar {
+  height: 8px;
+}
+
+.progress-bar :deep(.segment) {
+  border-radius: 4px;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--space-lg);
+}
+
+.stat {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.stat-label {
+  color: var(--text-muted);
+}
+
+.stat-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ idea & requirements */
+.idea-block {
+  padding: 4px 0 4px 18px;
+  border-left: 3px solid var(--rank-color);
+}
+
+@media (prefers-color-scheme: dark) {
+  .idea-block {
+    border-left-color: color-mix(in srgb, var(--rank-color) 65%, white);
+  }
+}
+
+.idea-title {
+  margin: 0 0 6px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.idea {
+  max-width: 70ch;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.disclosure {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  padding: 0 var(--space-md);
+}
+
+.disclosure[open] {
+  padding-bottom: var(--space-md);
+}
+
+.disclosure > summary {
+  font-weight: 700;
+  min-height: 52px;
+}
+
 .general-requirements {
-  padding: 20px;
+  max-width: 75ch;
+}
+
+.general-requirements h3 {
+  font-size: var(--text-md);
+  margin: var(--space-xs) 0 6px;
 }
 
 .general-requirements ul {
   padding-left: 22px;
-  margin: 8px 0 16px;
+  margin: 0 0 var(--space-sm);
+  line-height: 1.55;
 }
 
 .general-requirements li {
   margin-bottom: 4px;
 }
 
-.rank-content{
+.requirements-collapsed {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  cursor: default;
+}
+
+.requirement-item {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  padding: 10px 12px 12px;
+  border-radius: 10px;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  scroll-margin-top: 80px;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.requirement-item p {
+  margin: 0;
+}
+
+.requirement-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  align-self: stretch;
+}
+
+.requirement-item-status {
+  margin-left: auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-error);
+  background: color-mix(in srgb, var(--accent-error) 10%, transparent);
+}
+
+.requirement-item.covered .requirement-item-status {
+  color: var(--status-completed);
+  background: color-mix(in srgb, var(--status-completed) 12%, transparent);
+}
+
+summary {
+  cursor: pointer;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+  opacity: 0.7;
+}
+
+details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+/* ------------------------------------------------------------ the trail of tasks */
+.rank-content {
+  --trail-x: 22px;
+  position: relative;
+  max-width: 960px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  padding: var(--space-md) var(--space-lg) calc(var(--space-lg) + 60px);
-  font-family: 'Museo', sans-serif;
+  padding: var(--space-lg) var(--space-md) calc(var(--space-lg) + 72px) calc(var(--space-md) + 56px);
+  font-family: var(--font);
 }
 
+.trail-end {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.trail-star {
+  position: absolute;
+  left: calc(-56px + var(--trail-x) - 18px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--star);
+}
+
+.trail-star svg {
+  width: 30px;
+  height: 30px;
+}
+
+.add-task-button {
+  min-height: 44px;
+  padding-left: 18px;
+  padding-right: 20px;
+}
+
+.add-task-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* ------------------------------------------------------------ preview */
 .preview {
-  font-family: 'Museo', sans-serif;
+  font-family: var(--font);
   padding-bottom: 80px;
 }
 
@@ -624,38 +952,45 @@ function print(): void {
   justify-content: center;
   gap: var(--space-sm) var(--space-md);
   padding: var(--space-sm) var(--space-md);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
 }
 
 .segmented {
   display: inline-flex;
-  border-radius: 8px;
-  overflow: hidden;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 10px;
+  background: var(--surface-sunken);
   border: 1px solid var(--border);
 }
 
 .segmented button {
-  min-height: 36px;
+  min-height: 34px;
   padding: 0 14px;
   border: none;
+  border-radius: 7px;
   background: transparent;
   color: inherit;
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--text-sm);
+  font-weight: 500;
   cursor: pointer;
 }
 
 .segmented button.active {
-  background: var(--secondary-color);
-  color: white;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: 700;
+  box-shadow: 0 1px 3px var(--shadow-medium);
 }
 
 .checkbox {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--text-sm);
   min-height: 36px;
   cursor: pointer;
 }
@@ -663,7 +998,7 @@ function print(): void {
 .checkbox input {
   width: 18px;
   height: 18px;
-  accent-color: var(--secondary-color);
+  accent-color: var(--accent-fill);
 }
 
 .toolbar-actions {
@@ -676,129 +1011,6 @@ function print(): void {
   max-width: 100%;
 }
 
-.rank-watermark {
-  width: 500px;
-  max-width: 60vw;
-  height: auto;
-  position: fixed;
-  z-index: -1;
-  top: 200px;
-  right: 50px;
-  opacity: 0.3;
-  transform: rotate(-15deg);
-  pointer-events: none;
-}
-
-.icon-button {
-  position: fixed;
-  right: calc(16px + var(--safe-right));
-  bottom: calc(16px + var(--safe-bottom));
-  width: 56px;
-  height: 56px;
-  padding: 10px;
-  cursor: pointer;
-  border: none;
-  background-color: var(--secondary-color);
-  border-radius: 50%;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
-  z-index: 10;
-}
-
-.icon-button :deep(svg) {
-  width: 100%;
-  height: 100%;
-}
-
-.add-task-button {
-  align-self: center;
-  margin: 10px;
-  width: 100%;
-  max-width: 800px;
-}
-
-.option-selection {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: var(--space-md);
-  align-items: flex-end;
-  justify-content: left;
-  margin-bottom: var(--space-md);
-}
-
-.field {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  min-width: 0;
-}
-
-.add-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  background-color: var(--accent-info);
-  border-radius: 100%;
-  color: white;
-  text-decoration: none;
-  font-size: 22px;
-  line-height: 1;
-  transition: transform 0.2s ease;
-  flex: none;
-}
-
-@media (hover: hover) {
-  .add-button:hover {
-    transform: scale(1.1);
-  }
-}
-
-.add-button:active {
-  transform: scale(0.9);
-}
-
-.requirements-collapsed {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 10px;
-  margin-top: 10px;
-  cursor: default;
-}
-
-.requirement-item {
-  display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-  padding: 10px 12px;
-  border-radius: 8px;
-  gap : 5px;
-
-  @media (prefers-color-scheme: dark) {
-    background-color: var(--primary-color-light);
-  }
-  @media (prefers-color-scheme: light) {
-    background-color: var(--background-color);
-  }
-}
-
-.requirement-item p {
-  margin: 0;
-}
-
-.requirement-item {
-  scroll-margin-top: 80px;
-}
-
-.requirement-item-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-xs);
-  align-self: stretch;
-}
-
 .comments-option {
   display: inline-flex;
   flex-wrap: wrap;
@@ -807,21 +1019,53 @@ function print(): void {
 }
 
 .segmented.small button {
-  min-height: 32px;
+  min-height: 30px;
   padding: 0 10px;
-  font-size: 13px;
+  font-size: var(--text-xs);
 }
 
-.requirement-item-status{
-  padding: 4px 8px;
-  border-radius: 6px;
-  color: white;
-  font-weight: bold;
-  min-width: 100px;
-  text-align: center;
-  position: relative;
-  margin-left: auto;
-  font-size: 12px;
+/* ------------------------------------------------------------ preview toggle */
+.icon-button {
+  position: fixed;
+  right: calc(20px + var(--safe-right));
+  bottom: calc(20px + var(--safe-bottom));
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 20px 0 16px;
+  cursor: pointer;
+  border: none;
+  border-radius: 26px;
+  background-color: var(--text);
+  color: var(--surface-raised);
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  box-shadow: var(--shadow-float);
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+@media (hover: hover) {
+  .icon-button:hover {
+    filter: brightness(1.15);
+  }
+}
+
+.icon-button:active {
+  transform: translateY(1px);
+}
+
+.icon-button :deep(.eye-icon) {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+}
+
+.icon-button :deep(svg) {
+  width: 100%;
+  height: 100%;
 }
 
 .loading-dots::after {
@@ -836,79 +1080,96 @@ function print(): void {
   80%, 100% { content: ''; }
 }
 
-summary {
-  cursor: pointer;
-  min-height: 32px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-summary::-webkit-details-marker {
-  display: none;
-}
-
-summary::before {
-  content: '▸';
-  transition: transform 0.15s;
-}
-
-details[open] > summary::before {
-  transform: rotate(90deg);
-}
-
+/* ------------------------------------------------------------ tablets */
 @media (max-width: 959px) {
   .rank {
-    padding: var(--space-md);
-    padding-bottom: 0;
+    padding: var(--space-md) var(--space-md) 0;
   }
-  .rank-content {
-    padding: var(--space-md) var(--space-md) calc(var(--space-lg) + 60px);
+  .rank-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rank-details > .field:first-child {
+    grid-column: 1 / -1;
+    max-width: calc(50% - var(--space-md) / 2);
   }
 }
 
-/* Phones */
+/* ------------------------------------------------------------ phones */
 @media (max-width: 599px) {
   .rank {
-    padding: var(--space-sm);
-    padding-bottom: 0;
+    padding: var(--space-sm) var(--space-sm) 0;
     gap: var(--space-sm);
   }
-  .rank-title {
-    margin-top: var(--space-xs);
-    font-size: 1.6rem;
-  }
-  .idea {
-    text-align: left;
-  }
-  .option-selection {
-    flex-direction: column;
-    align-items: stretch;
+  .rank-header {
     gap: var(--space-sm);
-    margin-bottom: var(--space-xs);
   }
-  .field {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
+  .rank-heading {
+    gap: 12px;
+  }
+  .rank-badge {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+  }
+  .rank-badge img {
+    width: 38px;
+    height: 38px;
+  }
+  .rank-details {
+    grid-template-columns: 1fr;
+    gap: var(--space-sm);
+  }
+  .rank-details > .field:first-child {
+    max-width: none;
   }
   .add-button {
-    align-self: flex-start;
     width: var(--touch-target);
     height: var(--touch-target);
+    padding: 10px;
+  }
+  .stats {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .stat {
+    justify-content: space-between;
+  }
+  .idea-block {
+    padding-left: 14px;
+  }
+  .idea {
+    font-size: var(--text-md);
+  }
+  .disclosure {
+    padding: 0 var(--space-sm);
+  }
+  .disclosure[open] {
+    padding-bottom: var(--space-sm);
   }
   .rank-content {
-    padding: var(--space-sm) var(--space-sm) calc(var(--space-lg) + 72px);
+    --trail-x: 14px;
     gap: var(--space-sm);
+    padding: var(--space-md) var(--space-sm) calc(var(--space-lg) + 80px) calc(var(--space-sm) + 34px);
   }
-  .rank-watermark {
-    display: none;
+  .trail-star {
+    left: calc(-34px + var(--trail-x) - 15px);
+    width: 30px;
+    height: 30px;
+  }
+  .trail-star svg {
+    width: 26px;
+    height: 26px;
   }
   .icon-button {
     /* above the bottom navigation */
     bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 16px);
+    right: calc(16px + var(--safe-right));
     width: 52px;
-    height: 52px;
+    padding: 0;
+    justify-content: center;
+  }
+  .fab-label {
+    display: none;
   }
   .preview-toolbar {
     justify-content: flex-start;
@@ -927,7 +1188,7 @@ details[open] > summary::before {
 }
 
 @media print {
-  .rank, .rank-content, .preview-toolbar, .icon-button, .rank-watermark {
+  .rank, .rank-content, .preview-toolbar, .icon-button {
     display: none !important;
   }
 }
@@ -935,9 +1196,10 @@ details[open] > summary::before {
 
 <style>
 .idea-part-highlight {
+  background: linear-gradient(transparent 58%, color-mix(in srgb, var(--star) 32%, transparent) 58%);
   text-decoration: underline;
   text-decoration-color: var(--secondary-color);
-  text-decoration-thickness: 3px;
-  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 </style>

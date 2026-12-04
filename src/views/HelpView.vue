@@ -39,8 +39,8 @@ function resultLink(r: HelpSearchResult) {
 
 <template>
   <div class="page">
-    <h1>{{ t('help.title') }}</h1>
-    <p class="lead">{{ t('help.intro') }}</p>
+    <h1 class="page-title">{{ t('help.title') }}</h1>
+    <p class="page-lead">{{ t('help.intro') }}</p>
 
     <form class="search" role="search" @submit.prevent>
       <label for="help-search" class="visually-hidden">{{ t('help.searchLabel') }}</label>
@@ -89,19 +89,10 @@ function resultLink(r: HelpSearchResult) {
 
 <style scoped>
 .page {
-  max-width: 960px;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: var(--space-md);
-  font-family: 'Museo', sans-serif;
-}
-
-h1 {
-  margin: var(--space-md) 0 var(--space-xs);
-}
-
-.lead {
-  margin: 0 0 var(--space-md);
-  line-height: 1.5;
+  padding: 0 var(--space-md) var(--space-lg);
+  font-family: var(--font);
 }
 
 .muted {
@@ -128,18 +119,19 @@ h1 {
   width: 100%;
   min-height: 48px;
   padding: 10px 48px 10px 44px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-strong);
   background: var(--surface-raised);
   color: var(--text);
   font-family: inherit;
   font-size: 16px;
-  box-shadow: 0 4px 14px var(--shadow-light);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .search-input:focus {
-  outline: 2px solid var(--secondary-color);
-  outline-offset: 1px;
+  outline: none;
+  border-color: var(--secondary-color);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .search-input::-webkit-search-cancel-button {
@@ -179,12 +171,12 @@ h1 {
   gap: 3px;
   padding: 12px 14px;
   min-height: var(--touch-target);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--surface-raised);
   color: var(--text);
   text-decoration: none;
-  box-shadow: 0 2px 8px var(--shadow-light);
-  border: 1px solid transparent;
+  border: 1px solid var(--border);
+  transition: border-color 0.15s ease;
 }
 
 @media (hover: hover) {
@@ -236,16 +228,13 @@ mark {
 }
 
 .category h2 {
-  font-size: 1.05rem;
-  margin: 0 0 var(--space-xs);
+  font-size: var(--text-md);
+  margin: 0 0 var(--space-sm);
 }
 
 @media (max-width: 599px) {
   .page {
-    padding: var(--space-sm);
-  }
-  h1 {
-    margin-top: var(--space-sm);
+    padding: 0 var(--space-sm) var(--space-md);
   }
   .categories {
     grid-template-columns: 1fr;

@@ -13,7 +13,7 @@ The app creates a PDF from the advancement's data – offline and without sendin
 
 ## Document preview {#podglad-dokumentu}
 
-In the advancement view tap the round button with an eye in the bottom right corner (“Document preview”). The same button takes you back to editing. The preview shows exactly what goes into the PDF.
+In the advancement view tap the button with an eye in the bottom right corner (“Document preview”; on a phone just the eye, without the label). The same button takes you back to editing. The preview shows exactly what goes into the PDF.
 
 ## Preview options {#opcje-podgladu}
 

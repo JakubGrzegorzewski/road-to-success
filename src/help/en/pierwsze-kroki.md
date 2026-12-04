@@ -20,7 +20,7 @@ Everything is saved **on your device** – in the browser, without an account an
 
 ## First advancement in 3 steps {#pierwsza-proba-w-3-krokach}
 
-1. **Add yourself.** On the welcome screen choose “Add the first person” and type your name and rank. Later you add your mentor or mentees the same way (the “+” button in the advancement view).
+1. **Add yourself.** On the welcome screen choose “Add the first person” and type your name and rank. Later you add your mentor or mentees the same way (the button with a person icon in the advancement view).
 2. **Create an advancement.** On the list tap “Add new advancement”. The app opens a new advancement for the first rank on the list.
 3. **Set the details.** At the top of the advancement choose the rank, the mentee and the mentor. Then add the first task with “Add task” – see [Tasks](/pomoc/zadania).
 

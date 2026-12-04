@@ -104,8 +104,8 @@ async function onConfirm() {
 
 <template>
   <div class="page">
-    <h1>{{ t('sync.title') }}</h1>
-    <p class="lead">{{ t('sync.intro') }}</p>
+    <h1 class="page-title">{{ t('sync.title') }}</h1>
+    <p class="page-lead">{{ t('sync.intro') }}</p>
 
     <section class="card status-card" :class="`state-${syncStatus.state}`" aria-live="polite">
       <div class="status-line">
@@ -210,53 +210,59 @@ async function onConfirm() {
 .page {
   max-width: 720px;
   margin: 0 auto;
-  padding: var(--space-md);
-  font-family: 'Museo', sans-serif;
-}
-
-h1 {
-  margin: var(--space-md) 0 var(--space-xs);
-}
-
-.lead {
-  line-height: 1.5;
-  margin: 0 0 var(--space-md);
+  padding: 0 var(--space-md) var(--space-lg);
+  font-family: var(--font);
 }
 
 .card {
   background: var(--surface-raised);
   color: var(--text);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border);
   padding: var(--space-md);
-  margin-bottom: var(--space-md);
-  box-shadow: 0 4px 14px var(--shadow-light);
+  margin-bottom: var(--space-sm);
 }
 
 .small-title {
   display: block;
-  font-size: 1rem;
+  font-size: var(--text-md);
   font-weight: 700;
-  margin: 0 0 var(--space-xs);
+  margin: 0 0 var(--space-sm);
 }
 
 .status-line {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: var(--space-sm);
+  gap: 10px;
+  font-size: var(--text-md);
+}
+
+.status-line + * {
+  margin-top: var(--space-md);
 }
 
 .dot {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #9aa5ab;
+  background: var(--status-created);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--status-created) 18%, transparent);
 }
 
-.state-synced .dot { background: var(--accent-success); }
-.state-alone .dot { background: var(--accent-info); }
-.state-connecting .dot { background: var(--accent-warning); }
+.status-card {
+  border-left: 4px solid var(--status-created);
+}
+
+.status-card.state-synced { border-left-color: var(--accent-success); }
+.status-card.state-alone { border-left-color: var(--accent-info); }
+.status-card.state-connecting { border-left-color: var(--accent-warning); }
+.status-card.state-offline,
+.status-card.state-unsupported { border-left-color: var(--accent-error); }
+
+.state-synced .dot { background: var(--accent-success); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-success) 18%, transparent); }
+.state-alone .dot { background: var(--accent-info); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-info) 18%, transparent); }
+.state-connecting .dot { background: var(--accent-warning); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-warning) 18%, transparent); }
 .state-offline .dot,
 .state-unsupported .dot { background: var(--accent-error); }
 
@@ -275,8 +281,13 @@ h1 {
 }
 
 .small {
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: var(--text-xs);
+  line-height: 1.55;
+  max-width: 68ch;
+}
+
+.card + .small {
+  margin-top: var(--space-md);
 }
 
 .unsupported-note {
@@ -292,12 +303,23 @@ h1 {
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-raised);
   color: var(--text);
   font-family: inherit;
   font-size: 16px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.text-field:focus {
+  outline: none;
+  border-color: var(--secondary-color);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.text-field[readonly] {
+  background: var(--surface);
 }
 
 .link-field {
@@ -309,6 +331,10 @@ h1 {
   display: flex;
   gap: var(--space-xs);
   align-items: stretch;
+}
+
+.join-form :deep(.button) {
+  min-height: 44px;
 }
 
 .join-form .text-field {
@@ -355,7 +381,7 @@ h1 {
 
 @media (max-width: 599px) {
   .page {
-    padding: var(--space-sm);
+    padding: 0 var(--space-sm) var(--space-md);
   }
   .card {
     padding: var(--space-sm) var(--space-sm) var(--space-md);

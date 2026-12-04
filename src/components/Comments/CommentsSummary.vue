@@ -56,13 +56,11 @@ function authorName(authorId: string, fallback: string) {
 }
 
 .comments-summary {
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--accent-warning);
-  background: var(--surface-raised);
+  border-radius: var(--radius-card);
+  border: 1px solid color-mix(in srgb, var(--accent-warning) 45%, transparent);
+  background: var(--accent-warning-soft);
   color: var(--text);
-  padding: 4px 12px 8px;
-  box-shadow: 0 4px 14px var(--shadow-light);
+  padding: 4px 12px 12px;
 }
 
 summary {

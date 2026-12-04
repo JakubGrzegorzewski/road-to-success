@@ -23,7 +23,7 @@ U góry próby są trzy listy:
 - **Wybierz podopiecznego** – osoba, która realizuje próbę.
 - **Wybierz opiekuna** – osoba, która ją prowadzi.
 
-Okrągły przycisk „+” obok dodaje nową osobę. Opiekuna i podopiecznego można zmieniać w każdej chwili: zadania zostają bez zmian, a etykiety „Opiekun” i „Podopieczny” przy komentarzach dopasują się same.
+Przycisk z ikoną osoby obok wyboru opiekuna dodaje nową osobę. Opiekuna i podopiecznego można zmieniać w każdej chwili: zadania zostają bez zmian, a etykiety „Opiekun” i „Podopieczny” przy komentarzach dopasują się same.
 
 ## Zmiana stopnia
 
@@ -43,4 +43,4 @@ Pod nazwą stopnia jest jego idea. Fragmenty idei, które zadania już realizuj�
 
 ## Usuwanie próby
 
-Na liście prób każda próba ma czerwony przycisk kosza. Usunięcie zabiera próbę razem z zadaniami i komentarzami, także na połączonych urządzeniach. Aplikacja zawsze pyta o potwierdzenie.
+Na liście prób każda karta próby ma ikonę kosza w prawym górnym rogu. Usunięcie zabiera próbę razem z zadaniami i komentarzami, także na połączonych urządzeniach. Aplikacja zawsze pyta o potwierdzenie.

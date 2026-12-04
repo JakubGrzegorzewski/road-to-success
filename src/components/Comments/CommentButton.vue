@@ -65,7 +65,7 @@ const label = computed(() => {
   border-radius: 22px;
   background: transparent;
   color: inherit;
-  font-family: 'Museo', sans-serif;
+  font-family: var(--font);
   font-size: 14px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -74,13 +74,13 @@ const label = computed(() => {
 
 @media (hover: hover) {
   .comment-button:hover {
-    background: rgba(50, 158, 213, 0.12);
+    background: var(--accent-soft);
   }
 }
 
 .comment-button.expanded {
   border-color: var(--secondary-color);
-  background: rgba(50, 158, 213, 0.12);
+  background: var(--accent-soft);
 }
 
 .icon {
@@ -104,7 +104,7 @@ const label = computed(() => {
 
 .has-open .count {
   background: var(--accent-warning);
-  color: #1f1300;
+  color: #241900;
 }
 
 .all-resolved .count {

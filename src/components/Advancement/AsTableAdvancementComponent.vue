@@ -91,6 +91,8 @@ const appendix = computed(() => props.vm.includeComments
 
 <style scoped>
 h1 {
+  font-weight: 700;
+  letter-spacing: normal;
   margin: 10mm 0 8px;
   text-align: center;
 }
@@ -125,7 +127,7 @@ h2 { border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 15px;
 }
 
 .report-container {
-  font-family: 'Museo', sans-serif;
+  font-family: var(--font);
   background: white;
   width: 210mm;
   max-width: 100%;

@@ -7,7 +7,7 @@ keywords: [status, kolor, stworzone, w trakcie, wysłane, zakończone, nieudane,
 related: [zadania, komentarze]
 ---
 
-Status zmienia się w prawym górnym rogu karty zadania. Kolor ramki karty odpowiada statusowi, więc postęp całej próby widać na pierwszy rzut oka.
+Status zmienia się w prawym górnym rogu karty zadania. W tym kolorze jest kółko z numerem zadania na szlaku po lewej stronie i kropka przy statusie. Pasek postępu w nagłówku próby i na liście prób składa się z odcinków w kolorach wszystkich zadań, więc postęp całej próby widać na pierwszy rzut oka.
 
 ## Znaczenie statusów
 

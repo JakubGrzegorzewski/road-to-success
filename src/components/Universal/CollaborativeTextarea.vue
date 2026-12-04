@@ -84,8 +84,7 @@ onBeforeUnmount(() => ytext?.unobserve(observer))
   resize: vertical;
   overflow: hidden;
   min-height: 120px;
-  line-height: 1.5;
-  border: 1px solid var(--border);
+  line-height: 1.55;
 }
 
 @media (pointer: coarse) {

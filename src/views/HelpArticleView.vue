@@ -137,7 +137,7 @@ watch(() => route.hash, () => {
   max-width: 1040px;
   margin: 0 auto;
   padding: var(--space-md);
-  font-family: 'Museo', sans-serif;
+  font-family: var(--font);
 }
 
 .back {
@@ -224,9 +224,7 @@ watch(() => route.hash, () => {
   margin: 0;
   font-weight: 700;
   font-size: 14px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  opacity: 0.7;
+  color: var(--text-muted);
 }
 
 .article-footer {

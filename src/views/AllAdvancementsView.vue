@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
-import type { IComment, IRankInProgress, IUser } from '@/scripts/interfaces.ts';
+import type { IComment, IRankInProgress, ITask, IUser } from '@/scripts/interfaces.ts';
 import AdvancementCardComponent from "@/components/Advancement/AdvancementCardComponent.vue";
 import PopupComponent from "@/components/Universal/PopupComponent.vue";
 import ImportBackupComponent from "@/components/Universal/ImportBackupComponent.vue";
@@ -11,6 +11,7 @@ import { CardType } from "@/scripts/enums";
 import { ITypesEnum } from "@/scripts/eventBus";
 import { RankInProgress } from "@/scripts/database/RankInProgress.ts";
 import { User } from "@/scripts/database/User.ts";
+import { Task } from "@/scripts/database/Task";
 import { Rank } from "@/scripts/database/Rank";
 import { Comment, isNewComment } from "@/scripts/database/Comment";
 import { commentPrefs, loadCommentPrefs } from "@/scripts/commentPrefs";
@@ -22,6 +23,7 @@ const router = useRouter();
 const ranks = ref<IRankInProgress[]>([]);
 const people = ref<IUser[]>([]);
 const comments = ref<IComment[]>([]);
+const tasks = ref<ITask[]>([]);
 const loaded = ref(false);
 const rankToDelete = ref<string | undefined>(undefined);
 const importer = ref<InstanceType<typeof ImportBackupComponent> | null>(null);
@@ -33,6 +35,7 @@ const cards = computed(() => ranks.value.map(r => {
     rankInProgress: r,
     rank: Rank.find(r.rankId),
     menteeName: nameOf(r.personId),
+    statuses: tasks.value.filter(task => task.rankInProgressId === r.id).map(task => task.status),
     mentorName: nameOf(r.mentorId),
     openComments: open.length,
     newComments: open.some(c => isNewComment(c, commentPrefs.seenAt[r.id], commentPrefs.authorId)),
@@ -40,12 +43,12 @@ const cards = computed(() => ranks.value.map(r => {
 }));
 
 async function load() {
-  [ranks.value, people.value, comments.value] = await Promise.all([RankInProgress.getAll(), User.getAll(), Comment.getAll(), loadCommentPrefs()]);
+  [ranks.value, people.value, comments.value, tasks.value] = await Promise.all([RankInProgress.getAll(), User.getAll(), Comment.getAll(), Task.getAll(), loadCommentPrefs()]);
   loaded.value = true;
 }
 
 async function loadComments() {
-  comments.value = await Comment.getAll();
+  [comments.value, tasks.value] = await Promise.all([Comment.getAll(), Task.getAll()]);
 }
 
 const isEmpty = computed(() => loaded.value && people.value.length === 0 && ranks.value.length === 0);
@@ -82,22 +85,25 @@ async function confirmDelete() {
       <ButtonComponent :button-text="t('advancement.emptyHelp')" button-style="ghost" block @click="router.push('/pomoc/pierwsze-kroki')" />
     </div>
   </section>
-  <h1 v-if="!isEmpty">{{ t('advancement.your') }}</h1>
-  <div v-if="!isEmpty" class="advancement-container" :aria-busy="!loaded">
-    <AdvancementCardComponent
-        v-for="card in cards"
-        :key="card.rankInProgress.id"
-        :type="CardType.DEFAULT"
-        :rank="card.rank"
-        :mentee-name="card.menteeName"
-        :mentor-name="card.mentorName"
-        :open-comments="card.openComments"
-        :new-comments="card.newComments"
-        @click="router.push('/stopien/' + card.rankInProgress.id)"
-        @delete-rank="rankToDelete = card.rankInProgress.id"
-    />
-    <AdvancementCardComponent :type="CardType.ADD" @click="addAdvancement" />
-    <AdvancementCardComponent :type="CardType.IMPORT" @click="importer?.pick()" />
+  <div v-if="!isEmpty" class="list-page">
+    <h1 class="page-title">{{ t('advancement.your') }}</h1>
+    <div class="advancement-container" :aria-busy="!loaded">
+      <AdvancementCardComponent
+          v-for="card in cards"
+          :key="card.rankInProgress.id"
+          :type="CardType.DEFAULT"
+          :rank="card.rank"
+          :mentee-name="card.menteeName"
+          :mentor-name="card.mentorName"
+          :statuses="card.statuses"
+          :open-comments="card.openComments"
+          :new-comments="card.newComments"
+          @click="router.push('/stopien/' + card.rankInProgress.id)"
+          @delete-rank="rankToDelete = card.rankInProgress.id"
+      />
+      <AdvancementCardComponent :type="CardType.ADD" @click="addAdvancement" />
+      <AdvancementCardComponent :type="CardType.IMPORT" @click="importer?.pick()" />
+    </div>
   </div>
   <ImportBackupComponent ref="importer" @imported="load" />
   <PopupComponent
@@ -111,60 +117,68 @@ async function confirmDelete() {
 
 <style scoped>
   .welcome {
-    max-width: 520px;
+    max-width: 480px;
     margin: var(--space-lg) auto;
     padding: var(--space-md);
     text-align: center;
-    font-family: 'Museo', sans-serif;
+    font-family: var(--font);
   }
   .welcome-logo {
-    width: 96px;
-    padding: 12px;
+    width: 88px;
+    height: 88px;
+    padding: 14px;
     border-radius: 24px;
-    background: var(--primary-color);
+    background: var(--slate);
   }
   .welcome h1 {
-    margin-top: var(--space-sm);
+    margin: var(--space-md) 0 var(--space-xs);
   }
   .welcome p {
-    line-height: 1.5;
-    opacity: 0.85;
+    margin: 0 auto;
+    max-width: 40ch;
+    line-height: 1.55;
+    color: var(--text-muted);
   }
   .welcome-actions {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--space-sm);
+    gap: var(--space-xs);
     margin-top: var(--space-md);
   }
   .welcome-actions :deep(.button) {
-    min-width: 260px;
+    min-width: 280px;
   }
-  h1 {
-    text-align: center;
-    font-family: 'Museo', sans-serif;
-    margin-top: var(--space-lg);
-    padding: 0 var(--space-sm);
+  .list-page {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 0 var(--space-md) var(--space-lg);
+    font-family: var(--font);
+  }
+  .list-page h1 {
+    margin-bottom: var(--space-md);
   }
   .advancement-container {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: var(--space-md);
-    margin: var(--space-lg);
   }
 
   @media (max-width: 599px) {
-    h1 {
-      margin: var(--space-md) 0 var(--space-sm);
-      font-size: 1.4rem;
+    .welcome {
+      margin-top: var(--space-md);
+    }
+    .welcome-actions :deep(.button) {
+      min-width: 0;
+    }
+    .list-page {
+      padding: 0 var(--space-sm) var(--space-md);
+    }
+    .list-page h1 {
+      margin-bottom: var(--space-sm);
     }
     .advancement-container {
-      flex-direction: column;
-      align-items: stretch;
-      margin: 0 var(--space-sm) var(--space-md);
+      grid-template-columns: 1fr;
       gap: var(--space-sm);
     }
   }

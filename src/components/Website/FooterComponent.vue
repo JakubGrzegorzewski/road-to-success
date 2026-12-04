@@ -17,8 +17,7 @@ footer {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  background-color: var(--primary-color);
-  box-shadow: 0 10px 10px var(--shadow-light);
+  border-top: 1px solid var(--border);
   padding: var(--space-sm) var(--space-md);
   padding-bottom: calc(var(--space-sm) + var(--safe-bottom));
 }
@@ -26,10 +25,10 @@ footer {
 .footer-thing {
   display: flex;
   align-items: center;
-  gap: var(--space-md);
-  font-family: 'Museo', sans-serif;
-  color: white;
-  font-size: 14px;
+  gap: var(--space-sm);
+  font-family: var(--font);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
   text-align: right;
 }
 
@@ -38,7 +37,6 @@ footer {
 }
 
 .version {
-  opacity: 0.6;
-  font-size: 12px;
+  opacity: 0.8;
 }
 </style>

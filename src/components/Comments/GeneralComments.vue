@@ -37,12 +37,11 @@ const expanded = computed(() => ctx.isOpen('adv'))
 }
 
 .general-comments {
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   border: 1px solid var(--border);
   background: var(--surface-raised);
   color: var(--text);
-  padding: 8px 12px;
-  box-shadow: 0 4px 14px var(--shadow-light);
+  padding: 12px 12px 12px var(--space-md);
   scroll-margin-top: 80px;
 }
 
@@ -59,13 +58,13 @@ const expanded = computed(() => ctx.isOpen('adv'))
 
 h2 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--text-md);
 }
 
 .hint {
   margin: 2px 0 0;
-  font-size: 13px;
-  opacity: 0.75;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
 }
 
 .body {
@@ -73,6 +72,9 @@ h2 {
 }
 
 @media (max-width: 599px) {
+  .general-comments {
+    padding-left: var(--space-sm);
+  }
   .head :deep(.comment-button .text) {
     display: none;
   }

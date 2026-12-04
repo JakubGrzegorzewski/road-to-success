@@ -23,7 +23,7 @@ At the top of the advancement there are three lists:
 - **Select mentee** – the person doing the advancement.
 - **Select mentor** – the person running it.
 
-The round “+” button adds a new person. Mentee and mentor can be changed at any time: tasks stay as they are, and the “Mentor” / “Mentee” labels next to comments update by themselves.
+The button with a person icon next to the mentor picker adds a new person. Mentee and mentor can be changed at any time: tasks stay as they are, and the “Mentor” / “Mentee” labels next to comments update by themselves.
 
 ## Changing the rank {#zmiana-stopnia}
 
@@ -43,4 +43,4 @@ Under the rank name there is its idea. Parts of the idea already covered by task
 
 ## Deleting an advancement {#usuwanie-proby}
 
-On the list every advancement has a red bin button. Deleting removes the advancement with its tasks and comments, also on connected devices. The app always asks for confirmation.
+On the list every advancement card has a bin icon in its top right corner. Deleting removes the advancement with its tasks and comments, also on connected devices. The app always asks for confirmation.

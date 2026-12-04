@@ -20,7 +20,7 @@ Wszystko zapisuje się **na Twoim urządzeniu** – w przeglądarce, bez konta i
 
 ## Pierwsza próba w 3 krokach
 
-1. **Dodaj siebie.** Na ekranie powitalnym wybierz „Dodaj pierwszą osobę” i wpisz imię, nazwisko i stopień, np. „pwd. Jan Kowalski HO”. Później w ten sam sposób dodasz opiekuna albo podopiecznych (przycisk „+” w widoku próby).
+1. **Dodaj siebie.** Na ekranie powitalnym wybierz „Dodaj pierwszą osobę” i wpisz imię, nazwisko i stopień, np. „pwd. Jan Kowalski HO”. Później w ten sam sposób dodasz opiekuna albo podopiecznych (przycisk z ikoną osoby w widoku próby).
 2. **Załóż próbę.** Na liście prób stuknij „Dodaj nową próbę”. Aplikacja otworzy nową próbę na pierwszy stopień z listy.
 3. **Ustaw szczegóły.** U góry próby wybierz stopień, podopiecznego i opiekuna. Potem dodaj pierwsze zadanie przyciskiem „Dodaj zadanie” – więcej w poradniku [Zadania](/pomoc/zadania).
 

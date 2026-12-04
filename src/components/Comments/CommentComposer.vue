@@ -198,19 +198,21 @@ defineExpose({ focus: () => area.value?.focus() })
   min-height: 72px;
   max-height: 320px;
   padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-raised);
   color: var(--text);
-  font-family: 'Museo', sans-serif;
+  font-family: var(--font);
   font-size: 16px; /* no zoom on iOS */
   line-height: 1.45;
   resize: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .composer-input:focus {
-  outline: 2px solid var(--secondary-color);
-  outline-offset: 0;
+  outline: none;
+  border-color: var(--secondary-color);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .composer-footer {

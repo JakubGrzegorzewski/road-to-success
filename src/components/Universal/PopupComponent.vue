@@ -5,7 +5,7 @@ import ButtonComponent from "@/components/Universal/ButtonComponent.vue";
 interface ModalOption {
   text: string;
   action: () => void;
-  /** ButtonComponent style; default: 'default' (options one/three) / 'primary' (option two) */
+  /** ButtonComponent style; default: 'ghost' (options one/three) / 'primary' (option two) */
   style?: string;
   disabled?: boolean;
 }
@@ -68,14 +68,14 @@ onBeforeUnmount(() => {
           <div class="modal-actions">
             <ButtonComponent
                 v-if="optionThree"
-                :button-style="optionThree.style ?? 'default'"
+                :button-style="optionThree.style ?? 'ghost'"
                 :button-text="optionThree.text"
                 :disabled="optionThree.disabled"
                 @click="optionThree.action"
             />
             <ButtonComponent
                 v-if="optionOne"
-                :button-style="optionOne.style ?? 'default'"
+                :button-style="optionOne.style ?? 'ghost'"
                 :button-text="optionOne.text"
                 :disabled="optionOne.disabled"
                 @click="optionOne.action"
@@ -101,45 +101,47 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(14, 19, 21, 0.5);
   /* above Vuetify layout items (bottom navigation ≈ 1004) */
   z-index: 2400;
-  backdrop-filter: blur(2px);
+  backdrop-filter: blur(3px);
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 
 .modal-card {
-  width: 380px;
+  width: 420px;
   max-width: calc(100% - 32px);
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
-  background: var(--primary-color-light, rgba(30, 47, 92, 0.04));
-  padding: 20px;
-  border-radius: 12px;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-  color: var(--background-color);
-  font-family: 'Museo', sans-serif;
+  background: var(--surface-raised);
+  padding: 24px;
+  border-radius: var(--radius-sheet);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-float);
+  color: var(--text);
+  font-family: var(--font);
 }
 
 .modal-title {
-  margin: 0 0 10px;
-  font-size: 1.125rem;
-  font-weight: 600;
+  margin: 0 0 8px;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .modal-message {
-  margin: 0 0 20px;
-  font-size: 0.875rem;
-  line-height: 1.5;
-  opacity: 0.9;
+  margin: 0 0 16px;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--text-muted);
 }
 
 .modal-actions {
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 12px;
+  gap: 8px;
+  margin-top: 20px;
 }
 
 /* Phones: full-width bottom sheet with large buttons */
@@ -153,7 +155,8 @@ onBeforeUnmount(() => {
     width: 100%;
     max-width: 100%;
     max-height: 90dvh;
-    border-radius: 16px 16px 0 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    border-bottom: none;
     padding: 20px 16px calc(16px + var(--safe-bottom));
   }
 
@@ -163,7 +166,7 @@ onBeforeUnmount(() => {
     width: 40px;
     height: 4px;
     border-radius: 2px;
-    background: rgba(255, 255, 255, 0.35);
+    background: var(--border-strong);
     margin: -8px auto 14px;
   }
 

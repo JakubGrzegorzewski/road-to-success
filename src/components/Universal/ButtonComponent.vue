@@ -37,24 +37,24 @@ const resolvedImageSrc = computed(() => {
 <style scoped>
   .button {
     position: relative;
-    border: none;
-    border-radius: 6px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
     padding: 8px 16px;
-    min-height: 36px;
+    min-height: 40px;
     cursor: pointer;
-    font-size: 12px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    font-size: var(--text-sm);
+    line-height: 1.2;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    transition: transform 0.2s ease, opacity 0.2s ease;
+    gap: 8px;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
     white-space: nowrap;
-    font-family: 'Museo', sans-serif;
+    font-family: var(--font);
     width: fit-content;
     max-width: 100%;
     color: white;
-    font-weight: 500;
+    font-weight: 700;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -69,36 +69,31 @@ const resolvedImageSrc = computed(() => {
     object-fit: contain;
   }
 
-  /* no sticky hover zoom after a tap on touch screens */
-  @media (hover: hover) {
-    .button:hover:not(:disabled) {
-      transform: scale(1.05);
-    }
-  }
-
   .button:active:not(:disabled) {
-    transform: scale(0.95);
+    transform: translateY(1px);
   }
 
   .button:disabled {
-    opacity: 0.55;
+    opacity: 0.5;
     cursor: not-allowed;
   }
 
-  .btn--default {
-    background-color: var(--primary-color);
+  /* dark neutral: the default action */
+  .btn--default,
+  .btn--secondary {
+    background-color: var(--text);
+    color: var(--surface-raised);
   }
 
   .btn--default-light {
-    background-color: var(--primary-color-light);
+    background-color: var(--surface-raised);
+    color: var(--text);
+    border-color: var(--border-strong);
   }
 
-  .btn--primary {
-    background-color: var(--secondary-color);
-  }
-
-  .btn--secondary {
-    background-color: var(--primary-color-light);
+  .btn--primary,
+  .btn--info {
+    background-color: var(--accent-fill);
   }
 
   .btn--success {
@@ -107,48 +102,73 @@ const resolvedImageSrc = computed(() => {
 
   .btn--warning {
     background-color: var(--accent-warning);
+    color: #241900;
   }
 
   .btn--error {
     background-color: var(--accent-error);
   }
 
-  .btn--info {
-    background-color: var(--accent-info);
-  }
-
   .btn--white {
     background-color: white;
     color: var(--primary-color);
-    font-weight: 700;
   }
 
   .btn--ghost {
     background: transparent;
     color: inherit;
-    box-shadow: none;
-    border: 1px solid var(--border);
+    border-color: var(--border-strong);
+    font-weight: 500;
+  }
+
+  .btn--danger-ghost {
+    background: transparent;
+    color: var(--accent-error);
+    border-color: color-mix(in srgb, var(--accent-error) 40%, transparent);
+  }
+
+  @media (hover: hover) {
+    .btn--danger-ghost:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--accent-error) 10%, transparent);
+      border-color: var(--accent-error);
+    }
+    .btn--primary:hover:not(:disabled),
+    .btn--info:hover:not(:disabled) {
+      background-color: var(--accent-fill-hover);
+    }
+    .btn--default:hover:not(:disabled),
+    .btn--secondary:hover:not(:disabled),
+    .btn--success:hover:not(:disabled),
+    .btn--error:hover:not(:disabled),
+    .btn--warning:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+    .btn--ghost:hover:not(:disabled),
+    .btn--default-light:hover:not(:disabled) {
+      background-color: var(--accent-soft);
+      border-color: var(--secondary-color);
+    }
   }
 
   .button-hint {
-    font-size: 10px;
+    font-size: 13px;
     font-weight: 500;
-    text-transform: uppercase;
+    line-height: 1.4;
     visibility: hidden;
     opacity: 0;
-    background-color: white;
-    color: black;
-    text-align: justify;
-    padding: 5px;
+    background-color: var(--text);
+    color: var(--surface-raised);
+    text-align: left;
+    padding: 8px 10px;
     position: absolute;
     bottom: calc(100% + 8px);
     left: 50%;
     transform: translateX(-50%);
     z-index: 5;
-    border-radius: 4px;
+    border-radius: var(--radius-control);
     white-space: normal;
-    font-family: 'Museo', sans-serif;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    font-family: var(--font);
+    box-shadow: var(--shadow-float);
     width: 300px;
     max-width: min(300px, 80vw);
     pointer-events: none;
@@ -167,8 +187,8 @@ const resolvedImageSrc = computed(() => {
   @media (pointer: coarse) {
     .button {
       min-height: var(--touch-target);
-      font-size: 14px;
-      padding: 10px 16px;
+      font-size: 15px;
+      padding: 10px 18px;
     }
   }
 

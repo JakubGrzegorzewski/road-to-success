@@ -33,7 +33,7 @@ const links = computed(() => [
   <nav class="nav" :class="{ mobile: isMobile }" :aria-label="t('app.name')">
     <router-link class="brand" to="/" :aria-label="t('nav.home')">
       <img class="nav-logo" src="../../assets/logo.svg" alt="">
-      <span v-if="isMobile" class="brand-name">{{ t('app.name') }}</span>
+      <span class="brand-name">{{ t('app.name') }}</span>
     </router-link>
 
     <ul v-if="!isMobile" class="links">
@@ -47,7 +47,7 @@ const links = computed(() => [
     <div class="right">
       <SyncStatusComponent :compact="isMobile" />
       <div v-if="!isMobile" class="selector-style">
-        <DropDownSelectionComponent v-model="currentLocale" :options="langOptions" styles="width: 140px" />
+        <DropDownSelectionComponent v-model="currentLocale" :options="langOptions" styles="width: 124px" />
       </div>
     </div>
   </nav>
@@ -59,60 +59,88 @@ const links = computed(() => [
     z-index: 10;
     display: flex;
     align-items: center;
-    gap: var(--space-md);
-    background-color: var(--primary-color);
-    box-shadow: 0 10px 10px var(--shadow-light);
-    padding: 0 var(--space-md);
+    gap: var(--space-lg);
+    background-color: var(--slate);
+    color: white;
     padding-top: var(--safe-top);
     padding-left: calc(var(--space-md) + var(--safe-left));
     padding-right: calc(var(--space-md) + var(--safe-right));
-    min-height: 64px;
+    min-height: calc(60px + var(--safe-top));
   }
 
   .brand {
     display: flex;
     align-items: center;
     gap: 10px;
+    padding: 4px 0;
     color: white;
     text-decoration: none;
-    font-family: 'Museo', sans-serif;
-    font-weight: 700;
+    font-family: var(--font);
+    font-weight: 900;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    flex: none;
   }
 
   .nav-logo {
-    width: 64px;
-    max-width: 100%;
+    width: 34px;
+    height: 34px;
+    flex: none;
   }
 
   .links {
     display: flex;
+    align-self: stretch;
     gap: 4px;
     list-style: none;
     margin: 0;
     padding: 0;
   }
 
+  .links li {
+    display: flex;
+  }
+
   .link {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    min-height: 40px;
-    padding: 0 14px;
-    border-radius: 8px;
-    color: rgba(255, 255, 255, 0.85);
+    padding: 0 12px;
+    color: rgba(255, 255, 255, 0.72);
     text-decoration: none;
-    font-family: 'Museo', sans-serif;
+    font-family: var(--font);
+    font-weight: 500;
     font-size: 15px;
+    transition: color 0.15s ease;
+  }
+
+  .link::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: transparent;
   }
 
   .link:hover {
-    background: rgba(255, 255, 255, 0.08);
     color: white;
   }
 
   .link.active {
     color: white;
-    background: rgba(50, 158, 213, 0.25);
-    box-shadow: inset 0 -3px 0 var(--secondary-color);
+    font-weight: 700;
+  }
+
+  .link.active::after {
+    background: var(--star);
+  }
+
+  .link:focus-visible {
+    outline-offset: -4px;
   }
 
   .right {
@@ -128,25 +156,46 @@ const links = computed(() => [
     align-items: center;
   }
 
+  /* the language picker sits on the dark bar */
+  .selector-style :deep(.dropdown-trigger) {
+    min-height: 34px;
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.16);
+    color: white;
+  }
+
+  .selector-style :deep(.dropdown-trigger:hover) {
+    border-color: rgba(255, 255, 255, 0.4);
+  }
+
   /* Phones: slim top bar (navigation moves to the bottom bar) */
   .nav.mobile {
-    min-height: 52px;
+    min-height: calc(52px + var(--safe-top));
     gap: var(--space-xs);
     padding-left: calc(var(--space-sm) + var(--safe-left));
     padding-right: calc(var(--space-sm) + var(--safe-right));
   }
 
   .nav.mobile .nav-logo {
-    width: 36px;
+    width: 30px;
+    height: 30px;
   }
 
   .nav.mobile .brand-name {
-    font-size: 15px;
-    white-space: nowrap;
+    font-size: 16px;
   }
 
   .nav.mobile .right {
     flex: 1 1 auto;
     justify-content: flex-end;
+  }
+
+  @media (max-width: 760px) {
+    .nav:not(.mobile) .brand-name {
+      display: none;
+    }
+    .nav:not(.mobile) {
+      gap: var(--space-md);
+    }
   }
 </style>

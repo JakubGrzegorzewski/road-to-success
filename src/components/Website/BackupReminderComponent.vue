@@ -56,15 +56,14 @@ watch(() => route.name, check)
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
-  margin: var(--space-sm) auto 0;
-  max-width: 960px;
+  margin: var(--space-md) auto 0;
+  max-width: 1040px;
   padding: var(--space-sm) var(--space-md);
-  border-radius: 10px;
-  background: var(--surface-raised);
+  border-radius: var(--radius-card);
+  background: var(--accent-warning-soft);
   color: var(--text);
-  border-left: 4px solid var(--accent-warning);
-  box-shadow: 0 4px 14px var(--shadow-light);
-  font-family: 'Museo', sans-serif;
+  border: 1px solid color-mix(in srgb, var(--accent-warning) 45%, transparent);
+  font-family: var(--font);
 }
 
 .text {
@@ -87,9 +86,15 @@ watch(() => route.name, check)
   margin: 0 !important;
 }
 
+@media (max-width: 1087px) {
+  .reminder {
+    margin: var(--space-sm) var(--space-md) 0;
+  }
+}
+
 @media (max-width: 599px) {
   .reminder {
-    margin: var(--space-sm);
+    margin: var(--space-sm) var(--space-sm) 0;
   }
 }
 </style>
