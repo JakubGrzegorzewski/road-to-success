@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import { collectAttachmentHashes, Task } from '@/scripts/database/Task'
 import { RankInProgress } from '@/scripts/database/RankInProgress'
@@ -13,6 +13,9 @@ const HASH_B = 'b'.repeat(64)
 describe('task reports', () => {
     beforeEach(() => {
         freshDoc()
+    })
+    afterEach(() => {
+        vi.restoreAllMocks()
     })
 
     it('stores the report as shared text and attachment metadata on the task', async () => {
@@ -32,6 +35,17 @@ describe('task reports', () => {
 
         await Task.removeAttachment(t.id, photo.id)
         expect((await Task.getById(t.id)).attachments.map((a) => a.name)).toEqual(['konspekt.pdf'])
+    })
+
+    it('keeps the order of files added in the same millisecond', async () => {
+        const { rip } = await seedAdvancement(0)
+        const t = await Task.add(rip.id)
+        vi.spyOn(Date, 'now').mockReturnValue(1_000)
+        const names = ['1.jpg', '2.jpg', '3.pdf', '4.jpg', '5.pdf', '6.jpg']
+        for (const name of names) await Task.addAttachment(t.id, { name, type: 'image/jpeg', size: 1, hash: HASH_A })
+        const read = await Task.getById(t.id)
+        expect(read.attachments.map((a) => a.name)).toEqual(names)
+        expect(read.attachments.map((a) => a.createdAt)).toEqual([1_000, 1_001, 1_002, 1_003, 1_004, 1_005])
     })
 
     it('skips malformed attachments from other devices', async () => {

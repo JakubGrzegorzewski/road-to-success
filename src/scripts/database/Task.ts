@@ -365,9 +365,18 @@ export class Task {
     ): Promise<IAttachment> {
         await storeReady()
         taskMap(taskId)
-        const attachment: IAttachment = { ...file, id: file.id ?? newId(), createdAt: file.createdAt ?? Date.now() }
+        const { attachments } = getMaps()
+        // Attachments are listed by createdAt. Files added in one go can land in the same
+        // millisecond, so keep the time after the task's newest attachment to preserve their order.
+        let createdAt = file.createdAt ?? Date.now()
+        if (file.createdAt === undefined) {
+            for (const v of attachments.values()) {
+                if (isRecord(v) && v.taskId === taskId && num(v.createdAt) >= createdAt) createdAt = num(v.createdAt) + 1
+            }
+        }
+        const attachment: IAttachment = { ...file, id: file.id ?? newId(), createdAt }
         const { id, ...value } = attachment
-        getDoc().transact(() => getMaps().attachments.set(id, { taskId, ...value }), LOCAL_ORIGIN)
+        getDoc().transact(() => attachments.set(id, { taskId, ...value }), LOCAL_ORIGIN)
         return attachment
     }
 
