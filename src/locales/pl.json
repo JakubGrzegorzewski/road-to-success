@@ -447,6 +447,13 @@
     "otherRoom": "To urządzenie należy już do innego pokoju. Dołączenie do nowego zakończy synchronizację ze starym.",
     "mergeHelp": "Czym się różnią te opcje?"
   },
+  "thanks": {
+    "link": "Podziękowania",
+    "title": "Specjalne podziękowania",
+    "message": "Specjalne podziękowania dla ekipy z webinarów „Był sobie wędrownik”, która motywowała mnie do dalszego rozwoju aplikacji",
+    "photoAlt": "Ekipa z webinarów „Był sobie wędrownik”",
+    "back": "Wróć do aplikacji"
+  },
   "settings": {
     "title": "Ustawienia",
     "language": "Język",

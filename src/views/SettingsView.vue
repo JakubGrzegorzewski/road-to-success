@@ -166,6 +166,10 @@ async function askPersist() {
       <p class="muted small">{{ t('settings.version') }}: {{ version }}</p>
     </section>
 
+    <p class="thanks-row">
+      <router-link to="/podziekowania">{{ t('thanks.title') }}</router-link>
+    </p>
+
     <ImportBackupComponent ref="importer" @imported="refresh" />
     <PopupComponent v-if="notice" :title="notice" :option-two="{ text: t('edit.ok'), action: () => { notice = null } }" />
   </div>
@@ -252,5 +256,15 @@ h2 {
   .actions :deep(.button) {
     flex: 1 1 100%;
   }
+}
+
+.thanks-row {
+  margin: 0 0 var(--space-md);
+  text-align: center;
+  font-size: 14px;
+}
+
+.thanks-row a {
+  color: var(--secondary-color);
 }
 </style>

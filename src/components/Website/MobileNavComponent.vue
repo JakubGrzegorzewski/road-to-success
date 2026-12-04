@@ -12,7 +12,7 @@ const router = useRouter()
 const tabs = [
   { value: 'home', to: '/', routes: ['Home', 'Advancement', 'AddPerson'] },
   { value: 'sync', to: '/synchronizacja', routes: ['Sync', 'JoinRoom'] },
-  { value: 'settings', to: '/ustawienia', routes: ['Settings'] },
+  { value: 'settings', to: '/ustawienia', routes: ['Settings', 'Thanks'] },
   { value: 'help', to: '/pomoc', routes: ['Help', 'HelpArticle'] },
 ] as const
 

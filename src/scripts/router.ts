@@ -58,6 +58,11 @@ const routes: RouteRecordRaw[] = [
         props: (route: RouteLocationNormalized) => ({ slug: String(route.params.slug) }),
     },
     {
+        path: '/podziekowania',
+        name: 'Thanks',
+        component: () => import('@/views/ThanksView.vue'),
+    },
+    {
         path: '/:pathMatch(.*)*',
         redirect: '/',
     },

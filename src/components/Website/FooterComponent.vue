@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 const version = __APP_VERSION__
 const year = new Date().getFullYear()
 </script>
@@ -6,6 +9,7 @@ const year = new Date().getFullYear()
 <template>
   <footer>
     <div class="footer-thing">
+      <router-link to="/podziekowania" class="thanks-link">{{ t('thanks.link') }}</router-link>
       <span class="version">v{{ version }}</span>
       <p>&copy; 2025–{{ year }} Jakub Grzegorzewski</p>
     </div>
@@ -34,6 +38,17 @@ footer {
 
 .footer-thing p {
   margin: 0;
+}
+
+.thanks-link {
+  color: white;
+  opacity: 0.85;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.thanks-link:hover {
+  opacity: 1;
 }
 
 .version {

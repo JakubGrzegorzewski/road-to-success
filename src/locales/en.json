@@ -447,6 +447,13 @@
     "otherRoom": "This device already belongs to another room. Joining the new one stops syncing with the old one.",
     "mergeHelp": "What is the difference?"
   },
+  "thanks": {
+    "link": "Thanks",
+    "title": "Special thanks",
+    "message": "Special thanks to the team behind the “Był sobie wędrownik” webinars, who motivated me to keep developing the app",
+    "photoAlt": "The team behind the “Był sobie wędrownik” webinars",
+    "back": "Back to the app"
+  },
   "settings": {
     "title": "Settings",
     "language": "Language",
