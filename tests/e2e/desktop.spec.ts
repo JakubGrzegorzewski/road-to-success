@@ -94,6 +94,14 @@ test('a task changed after opening keeps its old version, the report opens once 
     await page.locator('.task-report input[type=file]').setInputFiles({ name: 'plan.docx', mimeType: 'application/msword', buffer: Buffer.from('x') })
     await expect(page.getByRole('alert')).toContainText('plan.docx: można dodać tylko zdjęcia i pliki PDF.')
 
+    // a preview of the report document, like the advancement document's preview
+    await page.getByRole('button', { name: 'Podgląd sprawozdania' }).click()
+    const reportPreview = page.locator('.report-document')
+    await expect(reportPreview).toContainText('Sprawozdanie z próby')
+    await expect(reportPreview).toContainText('Zbiórka odbyła się 12 listopada.')
+    await expect(reportPreview.locator('.photos img')).toHaveCount(1)
+    await page.getByRole('button', { name: 'Wróć do edycji' }).click()
+
     // the report as files: a PDF, and a ZIP with that PDF and the original attachments
     const [pdfDownload] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Pobierz sprawozdanie (PDF)' }).click()])
     expect(pdfDownload.suggestedFilename()).toBe('sprawozdanie-przewodnik-pwd-jan-kowalski-ho.pdf')

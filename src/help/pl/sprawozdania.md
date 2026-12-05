@@ -43,8 +43,10 @@ Na drugim urządzeniu nowy załącznik pojawia się od razu, a sam plik dociera,
 
 Na górze zakładki **Sprawozdanie** są dwa przyciski:
 
-- **Pobierz sprawozdanie (PDF)** tworzy dokument „Sprawozdanie z próby”: podopieczny, opiekun, data otwarcia, liczba zadań zakończonych i nieudanych, a potem każde zadanie ze statusem, treścią, sprawozdaniem, listą załączników i zdjęciami.
+- **Pobierz sprawozdanie (PDF)** tworzy dokument „Sprawozdanie z próby” w tej samej oprawie co karta próby (tło i ikona stopnia, czcionka aplikacji): na pierwszej stronie podopieczny, opiekun, data otwarcia i liczba zadań zakończonych i nieudanych, a dalej każde zadanie ze statusem, treścią, sprawozdaniem, listą załączników i zdjęciami.
 - **Pobierz z załącznikami (ZIP)** (gdy są załączniki) tworzy archiwum z tym PDF-em i oryginalnymi plikami załączników w folderach `zalaczniki/zadanie-1`, `zalaczniki/zadanie-2` itd. Przydaje się, gdy do sprawozdania dołączono pliki PDF, bo tych nie da się wkleić do dokumentu.
+
+Przycisk **Podgląd sprawozdania** (w prawym dolnym rogu, na telefonie ikona oka) pokazuje dokument przed pobraniem, tak jak podgląd karty próby. Tam można też wyłączyć **Tło stopnia w PDF** i pobrać plik.
 
 Na telefonie plik trafia do menu udostępniania, na komputerze jest pobierany. Jeśli któryś załącznik nie dotarł jeszcze na to urządzenie, plik powstanie bez niego, a pod przyciskami pojawi się informacja.
 

@@ -43,8 +43,10 @@ On the other device a new attachment appears right away; the file itself arrives
 
 At the top of the **Report** tab there are two buttons:
 
-- **Download the report (PDF)** creates the document “Advancement report”: mentee, mentor, opening date, the number of completed and failed tasks, then every task with its status, content, report, list of attachments and photos.
+- **Download the report (PDF)** creates the document “Advancement report” in the same frame as the advancement document (rank background and icon, the app's font): mentee, mentor, opening date and the number of completed and failed tasks on the first page, then every task with its status, content, report, list of attachments and photos.
 - **Download with attachments (ZIP)** (when there are attachments) creates an archive with that PDF and the original attachment files in the folders `attachments/task-1`, `attachments/task-2` and so on. This is useful when PDF files were attached, because those cannot be pasted into the document.
+
+**Report preview** (bottom right; on a phone the eye icon) shows the document before you download it, like the advancement document preview. There you can also turn off **Rank background in PDF** and download the file.
 
 On a phone the file goes to the share menu, on a computer it is downloaded. If an attachment has not reached this device yet, the file is made without it and a note appears below the buttons.
 
