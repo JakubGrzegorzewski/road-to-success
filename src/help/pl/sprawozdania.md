@@ -23,7 +23,7 @@ Każda linia tekstu to w pliku osobny, wyjustowany akapit. Kilka prostych oznacz
 
 - linia zaczynająca się od `- ` to punkt listy,
 - `**tekst**` jest pogrubiony,
-- `*tekst*` jest wyróżniony (pogrubiona kursywa w kolorze stopnia),
+- `*tekst*` jest wyróżniony (pogrubiony, w jaśniejszym odcieniu koloru stopnia),
 - adres zaczynający się od `https://` jest klikalnym linkiem.
 
 Jednoliterowe słowa (a, i, o, u, w, z) nie zostają na końcu wiersza, tak jak w starannie złożonym tekście.

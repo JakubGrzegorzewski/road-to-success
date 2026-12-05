@@ -168,7 +168,7 @@ h2 {
 
 .report-page :deep(.emphasis) {
   font-weight: 700;
-  font-style: italic;
+  font-style: normal; /* as in the PDF: Museo has no italic face here */
   color: var(--rank-emphasis);
 }
 

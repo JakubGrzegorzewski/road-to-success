@@ -6,7 +6,7 @@ import { startEventBridge } from '@/scripts/store/events'
 import { __resetFileStore, deleteFile, fileIndex, fileUrl, getFile, hasFile, initFileStore, putFile } from '@/scripts/files/fileStore'
 import { sha256Hex } from '@/scripts/files/hash'
 import { missingFileHashes, startAttachmentJanitor } from '@/scripts/files/attachments'
-import { attachmentKind, withExtension } from '@/scripts/files/prepareFile'
+import { attachmentKind, prepareFile, withExtension } from '@/scripts/files/prepareFile'
 import { decodeRtsFile, encodeRtsFile, importRtsFile, previewImport, RTS_FORMAT_VERSION, RTS_FORMAT_VERSION_WITH_FILES, collectBackupFiles } from '@/scripts/export/exportFile'
 import { freshDoc, seedAdvancement } from './helpers'
 
@@ -71,6 +71,11 @@ describe('file store', () => {
         expect(attachmentKind('', 'IMG_0001.HEIC')).toBe('image')
         expect(attachmentKind('application/msword', 'plan.doc')).toBeNull()
         expect(withExtension('IMG_0001.HEIC', 'jpg')).toBe('IMG_0001.jpg')
+    })
+
+    it('stores file names in composed form (macOS gives "a" + combining ogonek)', async () => {
+        const prepared = await prepareFile(new File([bytes('%PDF-1.4')], 'Zała\u0328cznik 8.pdf', { type: 'application/pdf' }))
+        expect(prepared.name).toBe('Załącznik 8.pdf')
     })
 })
 

@@ -63,9 +63,10 @@ describe('PDF document definition', () => {
         expect(json).toContain('"decoration":"underline"')
     })
 
-    it('uses the app font (Museo) unless told otherwise', () => {
-        expect(buildDocDefinition(vm(), { layout: 'simple', labels, background: false }).defaultStyle).toMatchObject({ font: 'Museo' })
-        expect(buildDocDefinition(vm(), { layout: 'simple', labels, background: false, font: 'Roboto' }).defaultStyle).toMatchObject({ font: 'Roboto' })
+    it('uses the app font (Museo) and no italics, which Museo has no face for here', () => {
+        const def = buildDocDefinition(vm(), { layout: 'table', labels, background: false })
+        expect(def.defaultStyle).toMatchObject({ font: 'Museo' })
+        expect(JSON.stringify(def)).not.toContain('"italics"')
     })
 
     it('builds the task list without background when not requested', () => {
@@ -269,7 +270,7 @@ describe('reports and task versions in the report', () => {
         expect((def.images as Record<string, string>).background).toBe('data:image/png;base64,BB==')
         expect(def.pageMargins).toEqual([72, 72, 72, 80])
         expect(def.defaultStyle).toMatchObject({ font: 'Museo', fontSize: 12 })
-        expect(buildReportDocDefinition(model, { labels, font: 'Roboto' }).defaultStyle).toMatchObject({ font: 'Roboto' })
+        expect(json).not.toContain('"italics"')
         const styles = def.styles as Record<string, Record<string, unknown>>
         expect(styles.title).toMatchObject({ fontSize: 28, bold: true, color: model.rank.colorHex })
         expect(styles.h3).toMatchObject({ fontSize: 14, bold: true, color: model.rank.colorHex })
@@ -299,7 +300,7 @@ describe('reports and task versions in the report', () => {
             'Pierwszy akapit z\u00a0',
             { text: 'ważnym', bold: true },
             ' i\u00a0',
-            { text: 'wyróżnionym', bold: true, italics: true, color: emphasisColor(model.rank.colorHex) },
+            { text: 'wyróżnionym', bold: true, color: emphasisColor(model.rank.colorHex) },
             ' fragmentem.',
         ])
         expect(report[1]!.text).toContainEqual({ text: 'https://natropie.zhp.pl/tekst', link: 'https://natropie.zhp.pl/tekst', color: model.rank.colorHex, decoration: 'underline' })
@@ -313,6 +314,24 @@ describe('reports and task versions in the report', () => {
         // the photos are not in the report itself: at the end of the file or in the ZIP
         expect(json).not.toContain('"image":"att_')
         expect(reportFileBase(model)).toBe('sprawozdanie-przewodnik-jan')
+    })
+
+    it('prints decomposed Polish letters (file names from macOS) as single characters', () => {
+        // "a" + combining ogonek: Museo has no glyph for the ogonek alone, it printed as an empty box
+        const decomposed = 'Zała\u0328cznik 8.pdf'
+        expect(decomposed).not.toBe('Załącznik 8.pdf')
+        const model = build({
+            includeReports: true,
+            tasks: [{ ...task, content: 'Zbio\u0301rka', report: 'Zbio\u0301rka sie\u0328 odbyła', attachments: [{ ...task.attachments![0]!, name: decomposed }] }],
+            person: { id: 'p', fullName: 'Lukasz Z\u0307o\u0301łc\u0301' },
+        })
+        expect(model.tasks[0]!.attachments[0]!.name).toBe('Załącznik 8.pdf')
+        expect(model.tasks[0]!.content).toBe('Zbiórka')
+        expect(model.tasks[0]!.report).toBe('Zbiórka się odbyła')
+        expect(model.menteeName).toBe('Lukasz Żółć')
+        const json = JSON.stringify(buildReportDocDefinition(model, { labels }))
+        expect(json).toContain('Załącznik 1 – Załącznik 8')
+        expect(json).not.toMatch(/[\u0300-\u036f]/)
     })
 
     it('makes the photo pages that go after the report when it is a single file', () => {

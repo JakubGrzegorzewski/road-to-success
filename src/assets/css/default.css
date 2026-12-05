@@ -140,7 +140,7 @@ h1, h2, h3, h4 {
 }
 
 h1 {
-    font-weight: 900;
+    font-weight: 700;
     font-size: var(--text-display);
     letter-spacing: -0.01em;
 }
@@ -212,18 +212,11 @@ a {
     }
 }
 
-@font-face {
-    font-family: 'Museo';
-    src: url('../fonts/Museo-100.ttf') format('truetype');
-    font-weight: 100;
-    font-style: normal;
-    font-display: swap;
-}
-
+/* Museo 300, 500 and 700 only; other weights fall to the nearest of them. No italic faces. */
 @font-face {
     font-family: 'Museo';
     src: url('../fonts/Museo-300.ttf') format('truetype');
-    font-weight: 300;
+    font-weight: 100 300;
     font-style: normal;
     font-display: swap;
 }
@@ -239,15 +232,7 @@ a {
 @font-face {
     font-family: 'Museo';
     src: url('../fonts/Museo-700.ttf') format('truetype');
-    font-weight: 600 700;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Museo';
-    src: url('../fonts/Museo-900.ttf') format('truetype');
-    font-weight: 800 900;
+    font-weight: 600 900;
     font-style: normal;
     font-display: swap;
 }

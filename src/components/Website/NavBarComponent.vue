@@ -76,7 +76,7 @@ const links = computed(() => [
     color: white;
     text-decoration: none;
     font-family: var(--font);
-    font-weight: 900;
+    font-weight: 700;
     font-size: 17px;
     letter-spacing: -0.01em;
     white-space: nowrap;

@@ -57,9 +57,9 @@ Kolor stopnia (`colorHex` z `ranks.json`: granatowy Przewodnik, zielony Podharcm
 
 ## Typografia
 
-Jedna rodzina: **Museo** (już w projekcie, działa offline).
+Jedna rodzina: **Museo** (już w projekcie, działa offline), tylko trzy grubości: 300, 500 i 700, bez kursywy. Inne grubości w CSS trafiają do najbliższej z nich (100–300 → 300, 400–500 → 500, 600–900 → 700).
 
-- Tytuły stron i nazwa stopnia: Museo 900, 34 px (telefon 28 px), ciasne światło (`letter-spacing: -0.01em`).
+- Tytuły stron i nazwa stopnia: Museo 700, 34 px (telefon 28 px), ciasne światło (`letter-spacing: -0.01em`).
 - Nagłówki sekcji: Museo 700, 20 px.
 - Tekst: Museo 500, 16 px, interlinia 1,55. Etykiety i podpisy: 14 px / 13 px.
 - Tekst zawsze wyrównany do lewej (bez justowania, które w polszczyźnie robi dziury). Idea stopnia i poradniki: maks. ok. 70 znaków w linii.
@@ -105,4 +105,4 @@ Komputer, ekran próby
 ## Odrzucone pomysły
 
 - Znaki szlaków turystycznych (biały–kolor–biały) jako statusy: zbyt dosłowne, a kolory szlaków PTTK nie pokrywają się ze statusami.
-- Osobna czcionka nagłówkowa: Museo 900 daje wystarczający kontrast z tekstem, a druga rodzina to dodatkowe kilobajty offline.
+- Osobna czcionka nagłówkowa: Museo 700 daje wystarczający kontrast z tekstem, a druga rodzina to dodatkowe kilobajty offline.

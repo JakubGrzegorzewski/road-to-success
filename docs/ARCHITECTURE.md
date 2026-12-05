@@ -121,7 +121,7 @@ Wartość od razu: aplikacja używalna na telefonie, PDF działa wszędzie.
 **1.4 PDF z danych, nie z ekranu**
 - `advancementViewModel.ts`: czysta funkcja `(rankInProgress, tasks, requirements, rank, person, mentor) -> ViewModel`.
 - Refaktor `getIdeaWithSelectedParts`: wydzielić czystą funkcję zwracającą segmenty `{text, highlighted}[]`; wersja HTML dla ekranu i wersja PDF korzystają z tego samego rdzenia.
-- `buildAdvancementPdf.ts`: `pdfmake` ładowany dynamicznie (`import()`), czcionka z polskimi znakami osadzona (Noto Sans/Roboto; Museo tylko jeśli licencja pozwala na osadzanie).
+- `buildAdvancementPdf.ts`: `pdfmake` ładowany dynamicznie (`import()`), czcionka z polskimi znakami osadzona (Museo 500 i 700, te same pliki co strona).
 - `deliverPdf.ts`: 1) `navigator.canShare({files})` → `navigator.share` (arkusz udostępniania na telefonie), 2) inaczej `<a download>`, 3) iOS fallback: otwarcie blob URL w nowej karcie.
 - Przycisk w `CreatingAdvancement.vue` wywołuje `deliverPdf(...)`; `window.print()` i `@media print` zostają tymczasowo jako zapasowa ścieżka, usuwane po fazie 1 testach.
 
