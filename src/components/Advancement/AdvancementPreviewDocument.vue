@@ -2,20 +2,18 @@
 import { useI18n } from 'vue-i18n'
 import type { AdvancementViewModel } from '@/scripts/pdf/advancementViewModel'
 import type { PdfLayout } from '@/scripts/pdf/buildAdvancementPdf'
-import { formatCalendarDate } from '@/scripts/dates'
 
 defineProps<{ vm: AdvancementViewModel; layout: PdfLayout; rankIcon?: string }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 </script>
 
 <template>
-  <div class="report-container" :class="{ 'table-layout': layout === 'table' }">
+  <div class="report-container" :class="{ 'table-layout': layout === 'table' }" :style="{ '--rank-color': vm.rank.colorHex }">
     <div class="report-header">
       <img v-if="rankIcon" :src="rankIcon" :alt="vm.rank.fullName" class="rank-image" />
       <h1>{{ vm.rank.fullName }}</h1>
-      <div><strong>{{ t('advancement.mentee') }}:</strong> {{ vm.menteeName || '—' }}</div>
-      <div><strong>{{ t('advancement.mentor') }}:</strong> {{ vm.mentorName || '—' }}</div>
-      <div v-if="vm.openedAt"><strong>{{ t('pdf.openedOn') }}:</strong> {{ formatCalendarDate(vm.openedAt, locale) }}</div>
+      <p class="person">{{ t('advancement.mentee') }}: {{ vm.menteeName || '—' }}</p>
+      <p class="person">{{ t('advancement.mentor') }}: {{ vm.mentorName || '—' }}</p>
     </div>
     <article class="rank-idea">
       <span v-for="(segment, i) in vm.ideaSegments" :key="i" :class="{ 'idea-part-highlight': segment.highlighted }">{{ segment.text }}</span>
@@ -31,11 +29,12 @@ const { t, locale } = useI18n()
   width: 210mm;
   max-width: 100%;
   min-height: 297mm;
-  padding: 20mm;
+  padding: 25.4mm;
   margin: 20px auto;
   box-shadow: 0 0 20px rgba(0, 0, 0, 0.15);
   color: #000;
-  font-size: 11pt;
+  font-size: 12pt;
+  line-height: 1.16;
 }
 
 .report-header {
@@ -51,16 +50,40 @@ const { t, locale } = useI18n()
 }
 
 .rank-image {
-  width: 300px;
+  width: 65mm;
   max-width: 60%;
-  padding: 20px;
+  margin-bottom: 4mm;
 }
 
+/* Title page and headings as in the report (after the sample report): Museo 700 in the rank colour. */
 h1 {
+  font-size: 28pt;
   font-weight: 700;
-  letter-spacing: normal;
-  margin: 10mm 0 8px;
+  letter-spacing: -0.5pt;
+  line-height: 1.1;
+  color: var(--rank-color);
+  margin: 0 0 8mm;
   text-align: center;
+}
+
+.person {
+  margin: 0 0 8pt;
+  font-size: 14pt;
+  font-weight: 700;
+  letter-spacing: 0.75pt;
+  color: #595959;
+  text-align: center;
+}
+
+.report-container :deep(h2) {
+  font-size: 16pt;
+  color: var(--rank-color);
+}
+
+.report-container :deep(.task-title strong),
+.report-container :deep(.appendix-task h3) {
+  font-size: 14pt;
+  color: var(--rank-color);
 }
 
 .rank-idea {

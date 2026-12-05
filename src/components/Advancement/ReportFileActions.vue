@@ -6,15 +6,17 @@ import FileReadyDialog from "@/components/Universal/FileReadyDialog.vue";
 import PopupComponent from "@/components/Universal/PopupComponent.vue";
 import type { IRank, IRankInProgress, IRequirement, ITask, IUser } from "@/scripts/interfaces";
 import { buildAdvancementViewModel } from "@/scripts/pdf/advancementViewModel";
-import { buildReportPdf, loadPdfMake, reportFileBase } from "@/scripts/pdf/buildAdvancementPdf";
+import { buildReportPdf, loadPdfMake, reportFileBase, reportTitle } from "@/scripts/pdf/buildAdvancementPdf";
 import { pdfLabels } from "@/scripts/pdf/pdfLabels";
 import { deliverFile, type GeneratedFile } from "@/scripts/pdf/deliverPdf";
-import { fileIndex, getFile, getFileBlob } from "@/scripts/files/fileStore";
+import { getFile, getFileBlob } from "@/scripts/files/fileStore";
 import { rankBackgroundUrl, rankIconUrl } from "@/scripts/rankAssets";
+import { reportAttachmentMode } from "@/scripts/reportPrefs";
 
 /**
- * "Download the report (PDF)" and "Download with attachments (ZIP)": used in the report tab and
- * in the report preview toolbar.
+ * The report as a file: used in the report tab and in the report preview toolbar. With attachments
+ * there is a choice: at the end of the report in one PDF, or separately (a ZIP with the report and
+ * the original files).
  */
 const props = withDefaults(defineProps<{
   rankInProgress: IRankInProgress;
@@ -32,10 +34,15 @@ const props = withDefaults(defineProps<{
 const { t, locale } = useI18n();
 
 const hasAttachments = computed(() => props.tasks.some(task => task.attachments.length > 0));
+const kind = computed<'pdf' | 'zip'>(() => hasAttachments.value && reportAttachmentMode.value === 'separate' ? 'zip' : 'pdf');
+const hint = computed(() => {
+  if (!hasAttachments.value) return t('advancement.reportTab.filesHint');
+  return t(kind.value === 'zip' ? 'advancement.reportTab.filesHintSeparate' : 'advancement.reportTab.filesHintMerge');
+});
 
-const busy = ref<'pdf' | 'zip' | null>(null);
+const busy = ref(false);
 const failed = ref(false);
-const notice = ref('');
+const notices = ref<string[]>([]);
 const ready = ref<GeneratedFile | null>(null);
 
 function viewModel() {
@@ -50,32 +57,34 @@ function viewModel() {
   });
 }
 
-async function run(kind: 'pdf' | 'zip') {
+async function run() {
   if (busy.value) return;
-  busy.value = kind;
+  const zip = kind.value === 'zip';
+  busy.value = true;
   failed.value = false;
-  notice.value = '';
+  notices.value = [];
   try {
     const vm = viewModel();
+    const labels = pdfLabels(t);
     const base = reportFileBase(vm, t('advancement.reportTab.filePrefix'));
-    const title = [t('advancement.reportTab.title'), vm.rank.fullName, vm.menteeName].filter(Boolean).join(' – ');
-    let missing = vm.tasks.flatMap(task => task.attachments).filter(a => !fileIndex.hashes.has(a.hash)).length;
-    const pdf = await buildReportPdf(
+    const title = [reportTitle(vm, labels), vm.menteeName].filter(Boolean).join(' – ');
+    const report = await buildReportPdf(
         vm,
-        { labels: pdfLabels(t), locale: locale.value, background: props.background },
+        { labels, locale: locale.value, background: props.background, appendAttachments: !zip },
         { icon: rankIconUrl(vm.rank), background: rankBackgroundUrl(vm.rank) },
         getFileBlob,
     );
-    let file: GeneratedFile = { name: `${base}.pdf`, blob: pdf };
-    if (kind === 'zip') {
+    let file: GeneratedFile = { name: `${base}.pdf`, blob: report.blob };
+    let { missing } = report;
+    if (zip) {
       const { buildReportArchive } = await import("@/scripts/export/reportArchive");
       const archive = await buildReportArchive(
           vm,
           file,
           { folder: t('advancement.reportTab.zipFolder'), task: t('advancement.reportTab.zipTask') },
           async (hash) => {
-            const file = await getFile(hash);
-            return file ? new Uint8Array(file.data) : undefined;
+            const stored = await getFile(hash);
+            return stored ? new Uint8Array(stored.data) : undefined;
           },
       );
       file = { name: `${base}.zip`, blob: archive.blob };
@@ -83,12 +92,13 @@ async function run(kind: 'pdf' | 'zip') {
     }
     // the user gesture expired while the file was being made: let them tap again
     if (await deliverFile(file.blob, file.name, { title }) === 'needs-gesture') ready.value = file;
-    if (missing > 0) notice.value = t('advancement.reportTab.missingFiles', { n: missing }, missing);
+    if (missing > 0) notices.value.push(t('advancement.reportTab.missingFiles', { n: missing }, missing));
+    if (report.failed > 0) notices.value.push(t('advancement.reportTab.failedFiles', { n: report.failed }, report.failed));
   } catch (e) {
     console.error('[report]', e);
     failed.value = true;
   } finally {
-    busy.value = null;
+    busy.value = false;
   }
 }
 
@@ -99,26 +109,33 @@ void loadPdfMake().catch(() => undefined);
 <template>
   <div class="report-files" :class="{ compact }">
     <div class="report-actions">
+      <div v-if="hasAttachments" class="attachments-mode">
+        <span class="attachments-mode-label">{{ t('advancement.reportTab.attachmentsMode') }}</span>
+        <div class="segmented" role="radiogroup" :aria-label="t('advancement.reportTab.attachmentsMode')">
+          <button
+              v-for="mode in (['merge', 'separate'] as const)"
+              :key="mode"
+              type="button"
+              role="radio"
+              :aria-checked="reportAttachmentMode === mode"
+              :class="{ active: reportAttachmentMode === mode }"
+              :disabled="busy"
+              @click="reportAttachmentMode = mode"
+          >{{ t(mode === 'merge' ? 'advancement.reportTab.attachmentsMerge' : 'advancement.reportTab.attachmentsSeparate') }}</button>
+        </div>
+      </div>
       <ButtonComponent
           class="download-report"
-          :button-text="busy === 'pdf' ? t('advancement.reportTab.generating') : t('advancement.reportTab.downloadPdf')"
+          :class="{ 'download-report-zip': kind === 'zip' }"
+          :button-text="busy ? t('advancement.reportTab.generating') : t(kind === 'zip' ? 'advancement.reportTab.downloadZip' : 'advancement.reportTab.downloadPdf')"
           button-style="primary"
-          :disabled="busy !== null"
+          :disabled="busy"
           block
-          @click="run('pdf')"
-      />
-      <ButtonComponent
-          v-if="hasAttachments"
-          class="download-report-zip"
-          :button-text="busy === 'zip' ? t('advancement.reportTab.generating') : t('advancement.reportTab.downloadZip')"
-          button-style="default-light"
-          :disabled="busy !== null"
-          block
-          @click="run('zip')"
+          @click="run"
       />
     </div>
-    <p v-if="!compact" class="report-files-hint">{{ hasAttachments ? t('advancement.reportTab.filesHintZip') : t('advancement.reportTab.filesHint') }}</p>
-    <p v-if="notice" class="report-notice" role="status">{{ notice }}</p>
+    <p v-if="!compact" class="report-files-hint">{{ hint }}</p>
+    <p v-for="notice in notices" :key="notice" class="report-notice" role="status">{{ notice }}</p>
   </div>
 
   <FileReadyDialog v-model="ready" />
@@ -139,7 +156,49 @@ void loadPdfMake().catch(() => undefined);
 .report-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-xs);
+}
+
+.attachments-mode {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.attachments-mode-label {
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 10px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+}
+
+.segmented button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.segmented button.active {
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: 700;
+  box-shadow: 0 1px 3px var(--shadow-medium);
 }
 
 .report-files-hint,
@@ -161,6 +220,15 @@ void loadPdfMake().catch(() => undefined);
 @media (max-width: 599px) {
   .report-actions {
     flex-direction: column;
+    align-items: stretch;
+  }
+  .attachments-mode,
+  .segmented {
+    width: 100%;
+  }
+  .segmented button {
+    flex: 1;
+    padding: 0 8px;
   }
   .compact .report-actions,
   .compact .report-actions :deep(.button) {

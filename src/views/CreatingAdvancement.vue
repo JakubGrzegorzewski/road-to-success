@@ -14,6 +14,7 @@ import TrailProgressComponent from "@/components/Advancement/TrailProgressCompon
 import AdvancementReportComponent from "@/components/Advancement/AdvancementReportComponent.vue";
 import AsReportDocumentComponent from "@/components/Advancement/AsReportDocumentComponent.vue";
 import ReportFileActions from "@/components/Advancement/ReportFileActions.vue";
+import { reportAttachmentMode } from "@/scripts/reportPrefs";
 import ToastComponent from "@/components/Universal/ToastComponent.vue";
 import HelpLink from "@/components/Universal/HelpLink.vue";
 import CommentButton from "@/components/Comments/CommentButton.vue";
@@ -647,7 +648,7 @@ async function generatePdf() {
         </div>
       </div>
       <div id="print-capture-target" class="print-preview-scroll">
-        <AsReportDocumentComponent v-if="reportViewModel" :vm="reportViewModel" :rank-icon="rankIconUrl(rank)" />
+        <AsReportDocumentComponent v-if="reportViewModel" :vm="reportViewModel" :rank-icon="rankIconUrl(rank)" :append-attachments="reportAttachmentMode === 'merge'" />
       </div>
     </section>
 

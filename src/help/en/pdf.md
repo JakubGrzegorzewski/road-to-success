@@ -20,9 +20,9 @@ In the advancement view tap the button with an eye in the bottom right corner (�
 ### Layout: requirement table or task list {#uklad-tabela-wymagan-czy-lista-zadan}
 
 - **Requirement table** – every requirement of the rank with the tasks that cover it. Good for checking that the advancement covers all requirements. On phones it is shown as cards.
-- **Task list** – tasks one after another: content, status, part of the idea and requirements.
+- **Task list** – tasks one after another: content, part of the idea and requirements.
 
-In both layouts the first page has the rank, mentee, mentor and the idea with underlined parts. The app remembers the chosen layout.
+In both layouts the first page has the rank, mentee, mentor and the idea with underlined parts. Headings are in the rank colour and the page number is in the bottom-right corner, as in the report. The app remembers the chosen layout.
 
 ### Rank background {#tlo-stopnia}
 

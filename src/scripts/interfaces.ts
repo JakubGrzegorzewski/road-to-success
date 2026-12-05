@@ -38,6 +38,8 @@ export function isClosedStatus(status: Status): boolean {
 export interface IRank {
     id: number;
     fullName: string;
+    /** Lower-case genitive for "próba na stopień …" ("podharcmistrza"). */
+    genitiveName: string;
     shortName: string;
     idea: string;
     startRequirements: string[];

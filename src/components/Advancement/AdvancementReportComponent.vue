@@ -35,6 +35,7 @@ const writtenCount = computed(() => props.tasks.filter(task => task.report.trim(
         <HelpLink to="sprawozdania" />
       </div>
       <p class="report-hint">{{ t('advancement.reportTab.intro') }}</p>
+      <p class="report-format-hint">{{ t('advancement.reportTab.formattingHint') }}</p>
       <p class="report-summary">
         {{ t('advancement.reportTab.summary', { completed: count(Status.COMPLETED), failed: count(Status.FAILED), written: writtenCount, total: tasks.length }) }}
       </p>
@@ -81,9 +82,15 @@ const writtenCount = computed(() => props.tasks.filter(task => task.report.trim(
 }
 
 .report-hint,
+.report-format-hint,
 .report-summary {
   margin: 0;
   max-width: 70ch;
+}
+
+.report-format-hint {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
 }
 
 .report-summary {

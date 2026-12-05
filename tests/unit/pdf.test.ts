@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildDocDefinition, buildReportDocDefinition, pdfFileName, reportFileBase, type PdfLabels } from '@/scripts/pdf/buildAdvancementPdf'
+import { buildAttachmentPagesDocDefinition, buildDocDefinition, buildReportDocDefinition, pdfFileName, reportFileBase, type PdfLabels } from '@/scripts/pdf/buildAdvancementPdf'
+import { emphasisColor } from '@/scripts/pdf/reportText'
 import { archiveEntries, buildReportArchive } from '@/scripts/export/reportArchive'
 import { unzipSync } from 'fflate'
 import { buildAdvancementViewModel } from '@/scripts/pdf/advancementViewModel'
@@ -16,17 +17,8 @@ const labels: PdfLabels = {
     requirement: 'Wymaganie',
     tasks: 'Zadania',
     task: 'Zadanie',
-    status: 'Status',
     ideaFragment: 'Idea stopnia realizowana zadaniem',
     none: '—',
-    generatedOn: 'Wygenerowano',
-    statuses: {
-        [Status.DRAFT]: 'Szkic',
-        [Status.CREATED]: 'Stworzone',
-        [Status.IN_PROGRESS]: 'W trakcie',
-        [Status.COMPLETED]: 'Zakończone',
-        [Status.FAILED]: 'Nieudane',
-    },
 }
 
 function vm() {
@@ -62,7 +54,8 @@ describe('PDF document definition', () => {
         expect(json).toContain('Przewodnik')
         expect(json).toContain('Łukasz Żółć')
         expect(def.background).toBeInstanceOf(Function)
-        expect(def.pageMargins).toEqual([48, 56, 72, 108])
+        // the sample report's 2.54 cm margins, a little more at the bottom for the logos
+        expect(def.pageMargins).toEqual([72, 72, 72, 80])
         const content = def.content as Array<Record<string, unknown>>
         const section = content.find((c) => c.pageBreak === 'before') as { stack: Array<{ table?: { body: unknown[] } }> }
         expect(section.stack[1]!.table!.body).toHaveLength(Requirement.findByRankId(0).length + 1)
@@ -78,11 +71,28 @@ describe('PDF document definition', () => {
     it('builds the task list without background when not requested', () => {
         const def = buildDocDefinition(vm(), { layout: 'simple', labels, background: false }, { background: 'data:,x' })
         expect(def.background).toBeUndefined()
-        expect(def.pageMargins).toEqual([48, 56, 48, 56])
+        expect(def.pageMargins).toEqual([72, 72, 72, 72])
         const json = JSON.stringify(def)
         expect(json).toContain('Zadanie 1')
-        expect(json).toContain('W trakcie')
         expect(json).toContain('Jest wzorem dla harcerzy.')
+        // no task statuses, no running header, no "generated on" line
+        expect(json).not.toContain('IN_PROGRESS')
+        expect(def.header).toBeUndefined()
+        expect(json).not.toContain('Wygenerowano')
+    })
+
+    it('numbers the pages in the bottom-right corner, in the app font, except the title page', () => {
+        for (const background of [true, false]) {
+            const def = buildDocDefinition(vm(), { layout: 'simple', labels, background }, { background: 'data:,x' })
+            const footer = def.footer as (page: number, count: number) => Record<string, unknown> | null
+            expect(footer(1, 3)).toBeNull()
+            expect(footer(2, 3)).toMatchObject({ text: '2', alignment: 'right' })
+            const right = (footer(2, 3)!.margin as number[])[2]!
+            // with the artwork: between the logos (up to 519 pt) and the coloured band (from 555 pt)
+            expect(595.28 - right).toBeGreaterThan(background ? 530 : 520)
+            expect(595.28 - right).toBeLessThan(background ? 555 : 525)
+        }
+        expect(buildDocDefinition(vm(), { layout: 'simple', labels, background: false }).defaultStyle).toMatchObject({ font: 'Museo', fontSize: 12 })
     })
 
     it('makes ASCII file names', () => {
@@ -215,7 +225,6 @@ describe('reports and task versions in the report', () => {
         const json = JSON.stringify(buildDocDefinition(model, { layout: 'simple', labels, background: false }))
         expect(json).not.toContain('Zbiórki się odbyły.')
         expect(json).toContain('wersja 2, zmieniona')
-        expect(json).toContain('Data otwarcia próby')
     })
 
     it('puts reports with photos under tasks (list) or in an appendix (table)', () => {
@@ -240,29 +249,83 @@ describe('reports and task versions in the report', () => {
         expect(table).toContain('Wersja 1 (zastąpiona')
     })
 
-    it('builds the report document: every task with status, content, report and photos', () => {
-        const model = build({ includeReports: true })
-        const images = { attachments: { [HASH]: 'data:image/jpeg;base64,AA==' } }
-        const def = buildReportDocDefinition(model, { labels, background: true }, { ...images, background: 'data:image/png;base64,BB==', icon: 'data:,i' })
+    it('builds the report document after the sample report: title page, a page per task, the list of attachments', () => {
+        const second: ITask = {
+            ...task,
+            id: 't2',
+            order: 1,
+            status: Status.FAILED,
+            content: 'Zaplanuję biwak:\n- trasa\n- budżet',
+            report: 'Pierwszy akapit z **ważnym** i *wyróżnionym* fragmentem.\n\nDrugi akapit, więcej na https://natropie.zhp.pl/tekst.\n- punkt listy',
+            attachments: [{ id: 'c1', name: 'plan.pdf', type: 'application/pdf', size: 3, hash: 'c'.repeat(64), createdAt: 3 }],
+        }
+        const model = build({ includeReports: true, tasks: [task, second] })
+        expect(model.tasks.flatMap((t) => t.attachments.map((a) => a.number))).toEqual([1, 2, 3])
+        const def = buildReportDocDefinition(model, { labels, background: true }, { background: 'data:image/png;base64,BB==', icon: 'data:,i' })
         const json = JSON.stringify(def)
-        // the advancement document's frame: rank artwork, icon, rank name in its colour, the app's font
+        const content = def.content as Array<Record<string, unknown>>
+
+        // the frame: rank artwork, the app's font, headings in the rank colour, page numbers
         expect((def.images as Record<string, string>).background).toBe('data:image/png;base64,BB==')
-        expect(def.pageMargins).toEqual([48, 56, 72, 108])
-        expect(json).toContain(`"color":"${model.rank.colorHex}"`)
-        expect(def.defaultStyle).toMatchObject({ font: 'Museo' })
-        expect((def.styles as Record<string, { font?: string }>).title!.font).toBe('MuseoBlack')
+        expect(def.pageMargins).toEqual([72, 72, 72, 80])
+        expect(def.defaultStyle).toMatchObject({ font: 'Museo', fontSize: 12 })
         expect(buildReportDocDefinition(model, { labels, font: 'Roboto' }).defaultStyle).toMatchObject({ font: 'Roboto' })
-        expect(json).toContain('Sprawozdanie z próby')
-        expect(json).toContain('Zakończone: 1 · Nieudane: 0')
-        expect(json).toContain('Treść zadania')
-        expect(json).toContain('Dwie zbiórki')
-        expect(json).toContain('Zbiórki się odbyły.')
-        expect(json).toContain('konspekt.pdf')
-        expect(json).toContain('Data otwarcia próby')
-        expect((def.images as Record<string, string>)[`att_${HASH}`]).toBe('data:image/jpeg;base64,AA==')
-        // the plan itself (idea, requirement table) is not part of the report
-        expect(json).not.toContain('"Idea stopnia"')
+        const styles = def.styles as Record<string, Record<string, unknown>>
+        expect(styles.title).toMatchObject({ fontSize: 28, bold: true, color: model.rank.colorHex })
+        expect(styles.h3).toMatchObject({ fontSize: 14, bold: true, color: model.rank.colorHex })
+        expect((def.footer as (n: number) => unknown)(2)).toMatchObject({ text: '2', alignment: 'right' })
+
+        // title page: "Podsumowanie próby na stopień przewodnika" and the people, nothing else
+        expect(content.find((c) => c.style === 'title')!.text).toBe('Podsumowanie próby na stopień przewodnika')
+        expect(json).toContain('"text":"Podopieczny: Jan"')
+        expect(json).not.toContain('Data otwarcia próby')
+        expect(json).not.toContain('Zakończone')
+        expect(json).not.toContain('Nieudane')
+
+        // every task on its own page, its content as the heading (no "Zadanie 1", no status)
+        const pages = content.filter((c) => c.pageBreak === 'before')
+        expect(pages).toHaveLength(3)
+        const [first, other, list] = pages.map((p) => p.stack as Array<Record<string, unknown>>)
+        expect(first![0]).toMatchObject({ text: ['Dwie zbiórki'], style: 'h3' })
+        expect(json).not.toContain('Zadanie 1')
+        expect(json).not.toContain('Treść zadania')
+        // the task's lines: a heading paragraph and a heading list
+        expect(other![0]).toMatchObject({ text: ['Zaplanuję biwak:'], style: 'h3' })
+        expect(other![1]).toMatchObject({ style: 'h3', ul: [{ text: ['trasa'] }, { text: ['budżet'] }] })
+        // the report: a justified paragraph per line, bold, emphasis in a lighter rank colour, links, lists
+        const report = other!.slice(2)
+        expect(report[0]).toMatchObject({ alignment: 'justify' })
+        expect(report[0]!.text).toEqual([
+            'Pierwszy akapit z\u00a0',
+            { text: 'ważnym', bold: true },
+            ' i\u00a0',
+            { text: 'wyróżnionym', bold: true, italics: true, color: emphasisColor(model.rank.colorHex) },
+            ' fragmentem.',
+        ])
+        expect(report[1]!.text).toContainEqual({ text: 'https://natropie.zhp.pl/tekst', link: 'https://natropie.zhp.pl/tekst', color: model.rank.colorHex, decoration: 'underline' })
+        expect(report[2]).toMatchObject({ ul: [{ text: ['punkt listy'] }] })
+        // attachments: numbered through the tasks under each task, and listed together at the end
+        expect(JSON.stringify(first)).toContain('Załącznik 1 – zbiorka')
+        expect(JSON.stringify(first)).toContain('Załącznik 2 – konspekt')
+        expect(JSON.stringify(other)).toContain('Załącznik 3 – plan')
+        expect(list![0]).toMatchObject({ text: 'Lista załączników', style: 'h2' })
+        expect(list!.slice(1).map((l) => l.text)).toEqual(['Załącznik 1 – zbiorka', 'Załącznik 2 – konspekt', 'Załącznik 3 – plan'])
+        // the photos are not in the report itself: at the end of the file or in the ZIP
+        expect(json).not.toContain('"image":"att_')
         expect(reportFileBase(model)).toBe('sprawozdanie-przewodnik-jan')
+    })
+
+    it('makes the photo pages that go after the report when it is a single file', () => {
+        const model = build({ includeReports: true })
+        const { definition, numbers } = buildAttachmentPagesDocDefinition(model, { labels, background: true }, {
+            background: 'data:image/png;base64,BB==',
+            attachments: { [HASH]: 'data:image/jpeg;base64,AA==' },
+        })
+        // the PDF file is not a photo; it is appended page by page as it is
+        expect(numbers).toEqual([1])
+        expect(definition.footer).toBeUndefined()
+        expect((definition.images as Record<string, string>)[`att_${HASH}`]).toBe('data:image/jpeg;base64,AA==')
+        expect(JSON.stringify(definition.content)).toContain('Załącznik 1 – zbiorka')
     })
 
     it('packs the report PDF and the original attachments into a ZIP, with safe unique names', async () => {

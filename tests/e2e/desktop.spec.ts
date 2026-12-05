@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { unzipSync } from 'fflate'
+import { PDFDocument } from 'pdf-lib'
 import { addTask, attachToReport, createFirstAdvancement, openReportTab, PDF_FILE, PHOTO, setStatus } from './helpers'
 
 test('backup exported in one browser merges into another', async ({ browser }) => {
@@ -97,9 +98,11 @@ test('a task changed after opening keeps its old version, the report opens once 
     // a preview of the report document, like the advancement document's preview
     await page.getByRole('button', { name: 'Podgląd sprawozdania' }).click()
     const reportPreview = page.locator('.report-document')
-    await expect(reportPreview).toContainText('Sprawozdanie z próby')
+    await expect(reportPreview.locator('h1')).toHaveText('Podsumowanie próby na stopień przewodnika')
     await expect(reportPreview).toContainText('Zbiórka odbyła się 12 listopada.')
-    await expect(reportPreview.locator('.photos img')).toHaveCount(1)
+    await expect(reportPreview.locator('.attachment-list')).toContainText('Załącznik 2 – konspekt')
+    // by default the attachments follow the list, in the same file
+    await expect(reportPreview.locator('.attachment-photo')).toHaveCount(1)
     await page.getByRole('button', { name: 'Wróć do edycji' }).click()
 
     // the report as files: a PDF, and a ZIP with that PDF and the original attachments
@@ -107,6 +110,9 @@ test('a task changed after opening keeps its old version, the report opens once 
     expect(pdfDownload.suggestedFilename()).toBe('sprawozdanie-przewodnik-pwd-jan-kowalski-ho.pdf')
     const reportPdf = await readFile((await pdfDownload.path())!)
     expect(reportPdf.subarray(0, 5).toString()).toBe('%PDF-')
+    // title page, the task, the list of attachments, then the photo and the attached PDF's page
+    expect((await PDFDocument.load(reportPdf)).getPageCount()).toBe(5)
+    await page.getByRole('radio', { name: 'Osobno (ZIP)' }).click()
     const [zipDownload] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Pobierz z załącznikami (ZIP)' }).click()])
     expect(zipDownload.suggestedFilename()).toBe('sprawozdanie-przewodnik-pwd-jan-kowalski-ho.zip')
     const zip = unzipSync(new Uint8Array(await readFile((await zipDownload.path())!)))

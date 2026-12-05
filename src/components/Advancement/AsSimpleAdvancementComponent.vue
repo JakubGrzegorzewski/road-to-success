@@ -3,7 +3,6 @@ import { useI18n } from "vue-i18n";
 import AdvancementPreviewDocument from "./AdvancementPreviewDocument.vue";
 import { formatCalendarDate } from "@/scripts/dates";
 import type { AdvancementViewModel } from "@/scripts/pdf/advancementViewModel";
-import { statusLabelKey } from "@/scripts/statusStyle";
 import ReportCommentsComponent from "@/components/Advancement/ReportCommentsComponent.vue";
 import ReportPreviewComponent from "@/components/Advancement/ReportPreviewComponent.vue";
 import { computed } from "vue";
@@ -35,7 +34,6 @@ const otherComments = computed(() => props.vm.includeComments
         <div v-for="task in vm.tasks" :key="task.id" class="task-card">
           <div class="task-title">
             <strong>{{ t('advancement.task.task') }} {{ task.index }}</strong>
-            <span class="status">{{ t(statusLabelKey(task.status)) }}</span>
           </div>
           <p v-if="task.version > 1 && task.revisedAt" class="version-note">{{ t('pdf.versionNote', { n: task.version, date: formatCalendarDate(task.revisedAt, locale) }) }}</p>
           <p class="task-text">{{ task.content || '—' }}</p>
@@ -103,11 +101,6 @@ const otherComments = computed(() => props.vm.includeComments
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-}
-
-.status {
-  font-size: 0.85em;
-  color: #475569;
 }
 
 .task-text {
