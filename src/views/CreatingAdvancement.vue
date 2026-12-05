@@ -11,6 +11,8 @@ import AsTableAdvancementComponent from "@/components/Advancement/AsTableAdvance
 import EyeIconComponent from "@/components/Universal/Icons/EyeIconComponent.vue";
 import TrailProgressComponent from "@/components/Advancement/TrailProgressComponent.vue";
 import AdvancementReportComponent from "@/components/Advancement/AdvancementReportComponent.vue";
+import AsReportDocumentComponent from "@/components/Advancement/AsReportDocumentComponent.vue";
+import ReportFileActions from "@/components/Advancement/ReportFileActions.vue";
 import ToastComponent from "@/components/Universal/ToastComponent.vue";
 import HelpLink from "@/components/Universal/HelpLink.vue";
 import CommentButton from "@/components/Comments/CommentButton.vue";
@@ -333,8 +335,9 @@ watch([() => props.tab, reportUnlocked, state], () => {
   void router.replace({ name: 'Advancement', params: { id: props.id } });
 }, { immediate: true });
 
-watch(showReport, report => {
-  if (report) isPdfHidden.value = true;
+// switching tabs (or the report locking on another device) leaves the preview
+watch(showReport, () => {
+  isPdfHidden.value = true;
 });
 
 // ---------------------------------------------------------------- preview & PDF
@@ -394,6 +397,21 @@ const viewModel = computed(() => {
     includeHistory: withHistory.value && hasVersions.value,
   });
 });
+
+/** The report document (report tab preview): every task with its report. */
+const reportViewModel = computed(() => {
+  if (!rankInProgress.value || !rank.value) return null;
+  return buildAdvancementViewModel({
+    rankInProgress: rankInProgress.value,
+    tasks: tasks.value,
+    requirements: requirements.value,
+    rank: rank.value,
+    person: mentee.value,
+    mentor: mentor.value,
+    includeReports: true,
+  });
+});
+const previewLabel = computed(() => (showReport.value ? t('advancement.reportTab.preview') : t('advancement.preview')));
 
 function pdfLabels(): PdfLabels {
   return {
@@ -666,7 +684,33 @@ function print(): void {
         :requirements="requirements"
         :mentee="mentee"
         :mentor="mentor"
+        :background="withBackground"
     />
+
+    <section v-else-if="showReport" class="preview report-preview-section">
+      <div class="preview-toolbar" role="toolbar" :aria-label="t('advancement.reportTab.preview')">
+        <label class="checkbox">
+          <input v-model="withBackground" type="checkbox" />
+          {{ t('pdf.background') }}
+        </label>
+        <HelpLink to="sprawozdania#plik-ze-sprawozdania" />
+        <div class="toolbar-actions">
+          <ReportFileActions
+              :rank-in-progress="rankInProgress"
+              :rank="rank"
+              :tasks="tasks"
+              :requirements="requirements"
+              :mentee="mentee"
+              :mentor="mentor"
+              :background="withBackground"
+              compact
+          />
+        </div>
+      </div>
+      <div id="print-capture-target" class="print-preview-scroll">
+        <AsReportDocumentComponent v-if="reportViewModel" :vm="reportViewModel" :rank-icon="rankIconUrl(rank)" />
+      </div>
+    </section>
 
     <section v-else class="preview">
       <div class="preview-toolbar" role="toolbar" :aria-label="t('advancement.preview')">
@@ -709,15 +753,14 @@ function print(): void {
     </section>
 
     <button
-        v-if="!showReport"
         type="button"
         class="icon-button show-pdf-button"
-        :aria-label="isPdfHidden ? t('advancement.preview') : t('advancement.backToEdit')"
-        :title="isPdfHidden ? t('advancement.preview') : t('advancement.backToEdit')"
+        :aria-label="isPdfHidden ? previewLabel : t('advancement.backToEdit')"
+        :title="isPdfHidden ? previewLabel : t('advancement.backToEdit')"
         @click="isPdfHidden = !isPdfHidden"
     >
       <EyeIconComponent color="currentColor" :model-value="isPdfHidden" />
-      <span class="fab-label" aria-hidden="true">{{ isPdfHidden ? t('advancement.preview') : t('advancement.backToEdit') }}</span>
+      <span class="fab-label" aria-hidden="true">{{ isPdfHidden ? previewLabel : t('advancement.backToEdit') }}</span>
     </button>
 
     <ToastComponent v-if="lockedToast" :title="lockedToast.title" :message="lockedToast.message" @close="lockedToast = null" />

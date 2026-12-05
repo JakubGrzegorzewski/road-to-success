@@ -1,5 +1,10 @@
 import { Status } from '@/scripts/interfaces'
 import type { AdvancementViewModel, CommentRow, TaskRow } from './advancementViewModel'
+import museo500Url from '@/assets/fonts/Museo-500.ttf?url'
+import museo500ItalicUrl from '@/assets/fonts/Museo-500Italic.ttf?url'
+import museo700Url from '@/assets/fonts/Museo-700.ttf?url'
+import museo700ItalicUrl from '@/assets/fonts/Museo-700Italic.ttf?url'
+import museo900Url from '@/assets/fonts/Museo-900.ttf?url'
 
 export type PdfLayout = 'table' | 'simple'
 
@@ -96,7 +101,20 @@ export interface PdfOptions {
     /** Use the rank's A4 page artwork as background. */
     background: boolean;
     locale?: string;
+    /** pdfmake font family; default: the app's font (Museo), 'Roboto' when it could not be loaded. */
+    font?: PdfFont;
 }
+
+export interface ReportPdfOptions {
+    labels: PdfLabels;
+    /** Use the rank's A4 page artwork as background (as in the advancement document). */
+    background?: boolean;
+    locale?: string;
+    font?: PdfFont;
+}
+
+/** 'Museo' is the app's font (docs/DESIGN.md); 'Roboto' is pdfmake's built-in fallback. */
+export type PdfFont = 'Museo' | 'Roboto'
 
 export interface PdfImages {
     icon?: string;
@@ -395,9 +413,23 @@ export function buildDocDefinition(vm: AdvancementViewModel, options: PdfOptions
             color: '#6b7280',
         }),
         content: [...content, { text: `${labels.generatedOn}: ${generated}`, style: 'small', margin: [0, 18, 0, 0] }],
-        defaultStyle: { font: 'Roboto', fontSize: 10.5, lineHeight: 1.2, color: '#111827' },
-        styles: PDF_STYLES,
+        defaultStyle: defaultStyle(options.font ?? 'Museo'),
+        styles: pdfStyles(options.font ?? 'Museo'),
     }
+}
+
+/** Text styles of both documents; with Museo the titles use its 900 weight, as in the app. */
+function pdfStyles(font: PdfFont): Record<string, unknown> {
+    const black = font === 'Museo' ? { font: 'MuseoBlack', bold: false } : { bold: true }
+    return {
+        ...PDF_STYLES,
+        title: { ...PDF_STYLES.title, ...black },
+        subtitle: { fontSize: 15, bold: true, alignment: 'center', margin: [0, 0, 0, 10] },
+    }
+}
+
+function defaultStyle(font: PdfFont): Record<string, unknown> {
+    return { font, fontSize: font === 'Museo' ? 10 : 10.5, lineHeight: font === 'Museo' ? 1.25 : 1.2, color: '#111827' }
 }
 
 const PDF_STYLES = {
@@ -417,18 +449,17 @@ function attachmentImages(vm: AdvancementViewModel, images: PdfImages): Record<s
 }
 
 /**
- * Pure: view model → pdfmake definition of the report document ("Sprawozdanie z próby"):
- * people and dates, then every task with its status, content, report text, attachment names
+ * Pure: view model → pdfmake definition of the report document ("Sprawozdanie z próby"), in the
+ * same frame as the advancement document: rank artwork as background, a title page with the rank
+ * icon, name and people, then every task with its status, content, report text, attachment names
  * and photos.
  */
-export function buildReportDocDefinition(
-    vm: AdvancementViewModel,
-    options: { labels: PdfLabels; locale?: string },
-    images: PdfImages = {},
-): Record<string, unknown> {
+export function buildReportDocDefinition(vm: AdvancementViewModel, options: ReportPdfOptions, images: PdfImages = {}): Record<string, unknown> {
     const { labels, locale } = options
+    const font = options.font ?? 'Museo'
     const rl = { ...DEFAULT_REPORT_LABELS, ...labels.reports }
-    const margins = MARGINS_PLAIN
+    const withBackground = !!options.background && !!images.background
+    const margins = withBackground ? MARGINS_WITH_BACKGROUND : MARGINS_PLAIN
     const generated = vm.generatedAt.toLocaleDateString(locale ?? 'pl-PL', { year: 'numeric', month: 'long', day: 'numeric' })
     const personLine = (label: string, name: string) => ({ text: [{ text: `${label}: `, bold: true }, name || labels.none], alignment: 'center', margin: [0, 2, 0, 0] })
     const count = (status: Status) => vm.tasks.filter((t) => t.status === status).length
@@ -439,7 +470,7 @@ export function buildReportDocDefinition(
         vm.tasks.length === 0
             ? [{ text: labels.none, color: '#94a3b8' }]
             : vm.tasks.map((t) => ({
-                  margin: [0, 0, 0, 16],
+                  margin: [0, 0, 0, 14],
                   stack: [
                       {
                           columns: [
@@ -448,7 +479,7 @@ export function buildReportDocDefinition(
                           ],
                       },
                       { text: rl.taskContent ?? DEFAULT_REPORT_LABELS.taskContent!, style: 'label', margin: [0, 4, 0, 1] },
-                      { text: t.content.trim() || labels.none, color: '#4b5563', fontSize: 9.5, margin: [0, 0, 0, 2] },
+                      { text: t.content.trim() || labels.none, color: '#4b5563', margin: [0, 0, 0, 2] },
                       ...reportBlock(t, labels, images),
                   ],
               }))
@@ -464,8 +495,10 @@ export function buildReportDocDefinition(
         },
         images: {
             ...(images.icon ? { icon: images.icon } : {}),
+            ...(withBackground ? { background: images.background } : {}),
             ...attachmentImages(vm, images),
         },
+        background: withBackground ? () => ({ image: 'background', width: A4.width, height: A4.height }) : undefined,
         header: (currentPage: number, pageCount: number) => ({
             columns: [
                 { text: currentPage === 1 ? '' : `${title} · ${vm.rank.fullName}${vm.menteeName ? ` · ${vm.menteeName}` : ''}`, width: '*' },
@@ -476,27 +509,31 @@ export function buildReportDocDefinition(
             color: '#6b7280',
         }),
         content: [
-            ...(images.icon ? [{ image: 'icon', fit: [90, 110], alignment: 'center', margin: [0, 0, 0, 10] }] : []),
-            { text: title, style: 'title' },
-            { text: vm.rank.fullName, fontSize: 15, bold: true, alignment: 'center', color: vm.rank.colorHex, margin: [0, 0, 0, 6] },
+            ...(images.icon ? [{ image: 'icon', fit: [150, 190], alignment: 'center', margin: [0, 10, 0, 14] }] : []),
+            { text: vm.rank.fullName, style: 'title', color: vm.rank.colorHex },
+            { text: title, style: 'subtitle' },
             personLine(labels.mentee, vm.menteeName),
             personLine(labels.mentor, vm.mentorName),
             ...(vm.openedAt ? [personLine(rl.openedOn, pdfDate(vm.openedAt, locale))] : []),
-            { text: summary, alignment: 'center', color: '#4b5563', margin: [0, 6, 0, 20] },
-            ...tasks,
+            { text: summary, alignment: 'center', color: '#4b5563', margin: [0, 10, 0, 0] },
+            { stack: [{ text: labels.tasks, style: 'h2' }, ...tasks], pageBreak: 'before' },
             { text: `${labels.generatedOn}: ${generated}`, style: 'small', margin: [0, 18, 0, 0] },
         ],
-        defaultStyle: { font: 'Roboto', fontSize: 10.5, lineHeight: 1.2, color: '#111827' },
-        styles: PDF_STYLES,
+        defaultStyle: defaultStyle(font),
+        styles: pdfStyles(font),
     }
 }
 
 // ---------------------------------------------------------------------------------------------
 
+type FontFiles = { normal: string; bold: string; italics: string; bolditalics: string }
+
 interface PdfMakeLike {
     createPdf(doc: object): { getBlob(cb?: (b: Blob) => void): Promise<Blob> | void };
     addVirtualFileSystem?(vfs: Record<string, string>): void;
+    addFonts?(fonts: Record<string, FontFiles>): void;
     vfs?: Record<string, string>;
+    fonts?: Record<string, FontFiles>;
 }
 
 let pdfMakePromise: Promise<PdfMakeLike> | null = null
@@ -516,6 +553,61 @@ export function loadPdfMake(): Promise<PdfMakeLike> {
         throw e
     })
     return pdfMakePromise
+}
+
+const MUSEO_FILES: Record<string, string> = {
+    'Museo-500.ttf': museo500Url,
+    'Museo-500Italic.ttf': museo500ItalicUrl,
+    'Museo-700.ttf': museo700Url,
+    'Museo-700Italic.ttf': museo700ItalicUrl,
+    'Museo-900.ttf': museo900Url,
+}
+
+const MUSEO_FONTS: Record<string, FontFiles> = {
+    Museo: { normal: 'Museo-500.ttf', bold: 'Museo-700.ttf', italics: 'Museo-500Italic.ttf', bolditalics: 'Museo-700Italic.ttf' },
+    MuseoBlack: { normal: 'Museo-900.ttf', bold: 'Museo-900.ttf', italics: 'Museo-900.ttf', bolditalics: 'Museo-900.ttf' },
+}
+
+function toBase64(buffer: ArrayBuffer): string {
+    const bytes = new Uint8Array(buffer)
+    let binary = ''
+    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+    return btoa(binary)
+}
+
+let museoPromise: Promise<PdfFont> | null = null
+
+/**
+ * Registers the app's font (Museo, the same files as the page uses, precached for offline use)
+ * with pdfmake. Resolves to the family to use: 'Roboto' when the files could not be loaded.
+ */
+export function loadPdfFont(pdfMake: PdfMakeLike): Promise<PdfFont> {
+    museoPromise ??= (async (): Promise<PdfFont> => {
+        const entries = await Promise.all(
+            Object.entries(MUSEO_FILES).map(async ([name, url]) => {
+                const response = await fetch(url)
+                if (!response.ok) throw new Error(`font ${name}: ${response.status}`)
+                return [name, toBase64(await response.arrayBuffer())] as const
+            }),
+        )
+        const vfs = Object.fromEntries(entries)
+        if (typeof pdfMake.addVirtualFileSystem === 'function') pdfMake.addVirtualFileSystem(vfs)
+        else pdfMake.vfs = { ...pdfMake.vfs, ...vfs }
+        if (typeof pdfMake.addFonts === 'function') pdfMake.addFonts(MUSEO_FONTS)
+        else {
+            pdfMake.fonts = {
+                Roboto: { normal: 'Roboto-Regular.ttf', bold: 'Roboto-Medium.ttf', italics: 'Roboto-Italic.ttf', bolditalics: 'Roboto-MediumItalic.ttf' },
+                ...pdfMake.fonts,
+                ...MUSEO_FONTS,
+            }
+        }
+        return 'Museo'
+    })().catch((e) => {
+        console.warn('[pdf] Museo not available, using Roboto', e)
+        museoPromise = null
+        return 'Roboto'
+    })
+    return museoPromise
 }
 
 function blobToDataUrl(blob: Blob): Promise<string> {
@@ -578,18 +670,25 @@ export async function buildAdvancementPdf(
         options.background ? toDataUrl(imageUrls.background) : Promise.resolve(undefined),
         vm.includeReports ? loadPhotos(vm, loadAttachment) : Promise.resolve({}),
     ])
-    return getBlob(pdfMake.createPdf(buildDocDefinition(vm, options, { icon, background, attachments })))
+    const font = await loadPdfFont(pdfMake)
+    return getBlob(pdfMake.createPdf(buildDocDefinition(vm, { ...options, font }, { icon, background, attachments })))
 }
 
 /** The report document ("Sprawozdanie z próby") with the photos embedded. */
 export async function buildReportPdf(
     vm: AdvancementViewModel,
-    options: { labels: PdfLabels; locale?: string },
-    imageUrls: { icon?: string },
+    options: ReportPdfOptions,
+    imageUrls: { icon?: string; background?: string },
     loadAttachment?: AttachmentLoader,
 ): Promise<Blob> {
-    const [pdfMake, icon, attachments] = await Promise.all([loadPdfMake(), toDataUrl(imageUrls.icon), loadPhotos(vm, loadAttachment)])
-    return getBlob(pdfMake.createPdf(buildReportDocDefinition(vm, options, { icon, attachments })))
+    const [pdfMake, icon, background, attachments] = await Promise.all([
+        loadPdfMake(),
+        toDataUrl(imageUrls.icon),
+        options.background ? toDataUrl(imageUrls.background) : Promise.resolve(undefined),
+        loadPhotos(vm, loadAttachment),
+    ])
+    const font = await loadPdfFont(pdfMake)
+    return getBlob(pdfMake.createPdf(buildReportDocDefinition(vm, { ...options, font }, { icon, background, attachments })))
 }
 
 /** ASCII file-name part: "Ćwik Łoś" → "cwik-los". */

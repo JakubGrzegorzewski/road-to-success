@@ -190,6 +190,7 @@
     "reportTab": {
       "tabsLabel": "Advancement view",
       "tasksTab": "Tasks",
+      "preview": "Report preview",
       "reportTab": "Report",
       "unlocked": "ready",
       "lockedBadge": "{done} of {total}",

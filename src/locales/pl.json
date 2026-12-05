@@ -190,6 +190,7 @@
     "reportTab": {
       "tabsLabel": "Widok próby",
       "tasksTab": "Zadania",
+      "preview": "Podgląd sprawozdania",
       "reportTab": "Sprawozdanie",
       "unlocked": "gotowe",
       "lockedBadge": "{done} z {total}",

@@ -70,6 +70,11 @@ describe('PDF document definition', () => {
         expect(json).toContain('"decoration":"underline"')
     })
 
+    it('uses the app font (Museo) unless told otherwise', () => {
+        expect(buildDocDefinition(vm(), { layout: 'simple', labels, background: false }).defaultStyle).toMatchObject({ font: 'Museo' })
+        expect(buildDocDefinition(vm(), { layout: 'simple', labels, background: false, font: 'Roboto' }).defaultStyle).toMatchObject({ font: 'Roboto' })
+    })
+
     it('builds the task list without background when not requested', () => {
         const def = buildDocDefinition(vm(), { layout: 'simple', labels, background: false }, { background: 'data:,x' })
         expect(def.background).toBeUndefined()
@@ -238,8 +243,15 @@ describe('reports and task versions in the report', () => {
     it('builds the report document: every task with status, content, report and photos', () => {
         const model = build({ includeReports: true })
         const images = { attachments: { [HASH]: 'data:image/jpeg;base64,AA==' } }
-        const def = buildReportDocDefinition(model, { labels }, images)
+        const def = buildReportDocDefinition(model, { labels, background: true }, { ...images, background: 'data:image/png;base64,BB==', icon: 'data:,i' })
         const json = JSON.stringify(def)
+        // the advancement document's frame: rank artwork, icon, rank name in its colour, the app's font
+        expect((def.images as Record<string, string>).background).toBe('data:image/png;base64,BB==')
+        expect(def.pageMargins).toEqual([48, 56, 72, 108])
+        expect(json).toContain(`"color":"${model.rank.colorHex}"`)
+        expect(def.defaultStyle).toMatchObject({ font: 'Museo' })
+        expect((def.styles as Record<string, { font?: string }>).title!.font).toBe('MuseoBlack')
+        expect(buildReportDocDefinition(model, { labels, font: 'Roboto' }).defaultStyle).toMatchObject({ font: 'Roboto' })
         expect(json).toContain('Sprawozdanie z próby')
         expect(json).toContain('Zakończone: 1 · Nieudane: 0')
         expect(json).toContain('Treść zadania')
