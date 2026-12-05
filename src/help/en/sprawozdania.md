@@ -41,12 +41,23 @@ On the other device a new attachment appears right away; the file itself arrives
 
 ## The report as a file {#plik-ze-sprawozdania}
 
-At the top of the **Report** tab there are two buttons:
+At the top of the **Report** tab there is **Download the report (PDF)**. The document looks like a classic advancement summary (rank background and icon, the app's font, 2.54 cm margins):
 
-- **Download the report (PDF)** creates the document “Advancement report” in the same frame as the advancement document (rank background and icon, the app's font): mentee, mentor, opening date and the number of completed and failed tasks on the first page, then every task with its status, content, report, list of attachments and photos.
-- **Download with attachments (ZIP)** (when there are attachments) creates an archive with that PDF and the original attachment files in the folders `attachments/task-1`, `attachments/task-2` and so on. This is useful when PDF files were attached, because those cannot be pasted into the document.
+- the first page: “Summary of the … advancement”, the mentee and the mentor,
+- every task on a page of its own: the task as a heading in the rank colour, the report below it and the list of its attachments (“Attachment 1 – …”, numbered through all tasks),
+- the “List of attachments” at the end,
+- the page number in the bottom-right corner (none on the first page).
 
-**Report preview** (bottom right; on a phone the eye icon) shows the document before you download it, like the advancement document preview. There you can also turn off **Rank background in PDF** and download the file.
+In the report text every line is a paragraph, a line starting with `- ` is a list item, `**text**` is bold, `*text*` is emphasised and `https://` addresses become links.
+
+When there are attachments, choose next to the button where they go:
+
+- **In one PDF**: photos and PDF files from the attachments are added at the end of the report, after the list of attachments, in the order of their numbers. Every photo gets a page with the caption “Attachment 3 – …”, PDF files are added page by page. The result is a single file to hand in.
+- **Separately (ZIP)**: the button becomes **Download with attachments (ZIP)** and creates an archive with the report (with the list of attachments) and the original files in the folders `attachments/task-1`, `attachments/task-2` and so on.
+
+The choice is remembered on the device. A password-protected PDF cannot be added to the single PDF; the file is then made without it and a note appears below the button.
+
+**Report preview** (bottom right; on a phone the eye icon) shows the document page by page before you download it, like the advancement document preview. There you can also turn off **Rank background in PDF**, choose where the attachments go and download the file.
 
 On a phone the file goes to the share menu, on a computer it is downloaded. If an attachment has not reached this device yet, the file is made without it and a note appears below the buttons.
 
@@ -58,7 +69,7 @@ When the advancement starts, choose **Open the advancement** in its header and g
 
 - task text, requirements and idea fragments are changed with **Change task**, and the previous version goes to the archive,
 - statuses, reports and comments work as before,
-- the opening date is in the PDF document.
+- the opening date is shown in the advancement header.
 
 **Undo opening** goes back to planning, e.g. after a mistake. The archive of earlier versions stays.
 

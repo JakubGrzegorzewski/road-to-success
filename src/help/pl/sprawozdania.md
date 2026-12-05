@@ -3,7 +3,7 @@ title: Sprawozdania i zmiany zadań
 summary: Zakładka Sprawozdanie z tekstem, zdjęciami i plikami PDF do każdego zadania, plik PDF i ZIP ze sprawozdania, otwarcie próby, zmiana zadania w jej trakcie i archiwum poprzednich wersji.
 category: proba
 order: 25
-keywords: [sprawozdanie, raport, zakładka, zamknięcie, załącznik, zdjęcie, zdjęcia, pdf, zip, plik, pobierz, otwarcie, otwarta, zmiana, wersja, archiwum, historia, kapituła]
+keywords: [sprawozdanie, raport, zakładka, zamknięcie, załącznik, zdjęcie, zdjęcia, pdf, zip, plik, pobierz, otwarcie, otwarta, zmiana, wersja, archiwum, historia, kapituła, podsumowanie, akapit, pogrubienie, wyróżnienie, lista załączników, numer strony]
 related: [zadania, pdf, synchronizacja, kopie-zapasowe]
 ---
 
@@ -18,6 +18,15 @@ Gdy zadania są zamknięte, przy zakładce pojawia się „gotowe”. Jeśli kto
 ## Sprawozdanie do zadania
 
 W zakładce **Sprawozdanie** każde zadanie ma kartę z numerem, statusem i treścią zadania. Pod treścią wpisz, jak przebiegła realizacja zadania. Obok numeru widać, czy sprawozdanie jest już napisane.
+
+Każda linia tekstu to w pliku osobny, wyjustowany akapit. Kilka prostych oznaczeń zmienia wygląd tekstu w pliku:
+
+- linia zaczynająca się od `- ` to punkt listy,
+- `**tekst**` jest pogrubiony,
+- `*tekst*` jest wyróżniony (pogrubiona kursywa w kolorze stopnia),
+- adres zaczynający się od `https://` jest klikalnym linkiem.
+
+Jednoliterowe słowa (a, i, o, u, w, z) nie zostają na końcu wiersza, tak jak w starannie złożonym tekście.
 
 Tekst zapisuje się sam, przy każdym znaku, tak jak treść zadania. Sprawozdanie mogą pisać jednocześnie dwie osoby na dwóch urządzeniach. Pisanie sprawozdania nie tworzy nowych wersji zadania.
 
@@ -41,12 +50,21 @@ Na drugim urządzeniu nowy załącznik pojawia się od razu, a sam plik dociera,
 
 ## Plik ze sprawozdania
 
-Na górze zakładki **Sprawozdanie** są dwa przyciski:
+Na górze zakładki **Sprawozdanie** jest przycisk **Pobierz sprawozdanie (PDF)**. Dokument wygląda jak klasyczne podsumowanie próby (tło i ikona stopnia, czcionka aplikacji, marginesy 2,54 cm):
 
-- **Pobierz sprawozdanie (PDF)** tworzy dokument „Sprawozdanie z próby” w tej samej oprawie co karta próby (tło i ikona stopnia, czcionka aplikacji): na pierwszej stronie podopieczny, opiekun, data otwarcia i liczba zadań zakończonych i nieudanych, a dalej każde zadanie ze statusem, treścią, sprawozdaniem, listą załączników i zdjęciami.
-- **Pobierz z załącznikami (ZIP)** (gdy są załączniki) tworzy archiwum z tym PDF-em i oryginalnymi plikami załączników w folderach `zalaczniki/zadanie-1`, `zalaczniki/zadanie-2` itd. Przydaje się, gdy do sprawozdania dołączono pliki PDF, bo tych nie da się wkleić do dokumentu.
+- pierwsza strona: „Podsumowanie próby na stopień …”, podopieczny i opiekun,
+- każde zadanie na osobnej stronie: treść zadania jako nagłówek w kolorze stopnia, pod nią sprawozdanie i lista jego załączników („Załącznik 1 – …”, numerowane przez wszystkie zadania),
+- na końcu „Lista załączników”,
+- numer strony w prawym dolnym rogu (bez numeru na pierwszej stronie).
 
-Przycisk **Podgląd sprawozdania** (w prawym dolnym rogu, na telefonie ikona oka) pokazuje dokument przed pobraniem, tak jak podgląd karty próby. Tam można też wyłączyć **Tło stopnia w PDF** i pobrać plik.
+Gdy są załączniki, obok przycisku wybierasz, gdzie mają trafić:
+
+- **W jednym PDF**: zdjęcia i pliki PDF z załączników są dołączane na końcu sprawozdania, za listą załączników, w kolejności numerów. Każde zdjęcie ma osobną stronę z podpisem „Załącznik 3 – …”, a pliki PDF są wklejane strona po stronie. Całość to jeden plik do oddania.
+- **Osobno (ZIP)**: przycisk zmienia się na **Pobierz z załącznikami (ZIP)** i tworzy archiwum ze sprawozdaniem (z listą załączników) i oryginalnymi plikami w folderach `zalaczniki/zadanie-1`, `zalaczniki/zadanie-2` itd.
+
+Wybór jest zapamiętywany na urządzeniu. Plik PDF zabezpieczony hasłem nie da się dołączyć do jednego PDF-u. Wtedy plik powstanie bez niego, a pod przyciskiem pojawi się informacja.
+
+Przycisk **Podgląd sprawozdania** (w prawym dolnym rogu, na telefonie ikona oka) pokazuje dokument strona po stronie przed pobraniem, tak jak podgląd karty próby. Tam można też wyłączyć **Tło stopnia w PDF**, wybrać, gdzie trafią załączniki, i pobrać plik.
 
 Na telefonie plik trafia do menu udostępniania, na komputerze jest pobierany. Jeśli któryś załącznik nie dotarł jeszcze na to urządzenie, plik powstanie bez niego, a pod przyciskami pojawi się informacja.
 
@@ -58,7 +76,7 @@ Gdy próba się zaczyna, wybierz w nagłówku próby **Otwórz próbę** i podaj
 
 - treść zadania, wymagania i fragmenty idei zmienia się przyciskiem **Zmień zadanie**, a poprzednia wersja trafia do archiwum,
 - statusy, sprawozdania i komentarze działają jak wcześniej,
-- data otwarcia jest w dokumencie PDF.
+- data otwarcia jest widoczna w nagłówku próby.
 
 **Cofnij otwarcie** wraca do planowania, np. po pomyłce. Archiwum dotychczasowych wersji zostaje.
 

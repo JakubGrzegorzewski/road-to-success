@@ -1,11 +1,11 @@
 import { formatCalendarDate } from '@/scripts/dates'
-import { Status } from '@/scripts/interfaces'
-import type { AdvancementViewModel, CommentRow, TaskRow } from './advancementViewModel'
+import type { AdvancementViewModel, AttachmentRow, CommentRow, TaskRow } from './advancementViewModel'
+import { attachmentTitle, emphasisColor, parseReportText, type TextBlock, type TextRun } from './reportText'
+import { appendPdfParts, type AppendedPart } from './appendPdf'
 import museo500Url from '@/assets/fonts/Museo-500.ttf?url'
 import museo500ItalicUrl from '@/assets/fonts/Museo-500Italic.ttf?url'
 import museo700Url from '@/assets/fonts/Museo-700.ttf?url'
 import museo700ItalicUrl from '@/assets/fonts/Museo-700Italic.ttf?url'
-import museo900Url from '@/assets/fonts/Museo-900.ttf?url'
 
 export type PdfLayout = 'table' | 'simple'
 
@@ -18,14 +18,11 @@ export interface PdfLabels {
     requirement: string;
     tasks: string;
     task: string;
-    status: string;
     ideaFragment: string;
     none: string;
-    generatedOn: string;
-    statuses: Record<Status, string>;
     /** Needed only when the view model includes comments. */
     comments?: CommentLabels;
-    /** Needed only when the view model includes reports, versions or an opening date. */
+    /** Needed only when the view model includes reports or versions, and for the report document. */
     reports?: ReportLabels;
 }
 
@@ -42,17 +39,15 @@ export interface ReportLabels {
     /** "Wersja {n} (zastąpiona {date})" */
     previousVersion: string;
     reason: string;
-    /** "Data otwarcia próby" */
-    openedOn: string;
-    /** Title of the report document ("Sprawozdanie z próby"). */
+    /** Title of the report document: "Podsumowanie próby na stopień {rankGenitive}" ({rank}: the rank's name). */
     reportTitle?: string;
-    /** "Treść zadania" */
-    taskContent?: string;
-    /** "Zakończone: {completed} · Nieudane: {failed}" */
-    reportSummary?: string;
+    /** "Lista załączników" */
+    attachmentList?: string;
+    /** "Załącznik {n} – {name}" */
+    attachmentEntry?: string;
 }
 
-const DEFAULT_REPORT_LABELS: ReportLabels = {
+const DEFAULT_REPORT_LABELS: Required<ReportLabels> = {
     report: 'Sprawozdanie',
     reports: 'Sprawozdania',
     attachments: 'Załączniki',
@@ -60,10 +55,9 @@ const DEFAULT_REPORT_LABELS: ReportLabels = {
     versionNote: 'wersja {n}, zmieniona {date}',
     previousVersion: 'Wersja {n} (zastąpiona {date})',
     reason: 'Powód zmiany',
-    openedOn: 'Data otwarcia próby',
-    reportTitle: 'Sprawozdanie z próby',
-    taskContent: 'Treść zadania',
-    reportSummary: 'Zakończone: {completed} · Nieudane: {failed}',
+    reportTitle: 'Podsumowanie próby na stopień {rankGenitive}',
+    attachmentList: 'Lista załączników',
+    attachmentEntry: 'Załącznik {n} – {name}',
 }
 
 export interface CommentLabels {
@@ -112,6 +106,11 @@ export interface ReportPdfOptions {
     background?: boolean;
     locale?: string;
     font?: PdfFont;
+    /**
+     * Put the attachments themselves (photos and PDF files) after the list of attachments, so that
+     * the report is a single file. Otherwise the report only names them (they go in the ZIP).
+     */
+    appendAttachments?: boolean;
 }
 
 /** 'Museo' is the app's font (docs/DESIGN.md); 'Roboto' is pdfmake's built-in fallback. */
@@ -124,13 +123,54 @@ export interface PdfImages {
     attachments?: Record<string, string>;
 }
 
-// A4 in PDF points; the background artwork has a coloured band on the right (~7 %)
-// and organisation logos at the bottom (~10 %), the margins keep text away from them.
-const A4 = { width: 595.28, height: 841.89 }
-const MARGINS_WITH_BACKGROUND: [number, number, number, number] = [48, 56, 72, 108]
-const MARGINS_PLAIN: [number, number, number, number] = [48, 56, 48, 56]
-
 type Content = Record<string, unknown> | string | Content[]
+type Margins = [number, number, number, number]
+
+// The frame of both documents follows the sample report: A4 with 2.54 cm margins, headings in the
+// rank colour, 12 pt text. The rank artwork has a coloured band on the right (from 555 pt) and the
+// organisation logos at the bottom (from 772 pt, up to 519 pt from the left), so with it the bottom
+// margin is a little larger and the page number sits in the corner between the logos and the band.
+const A4 = { width: 595.28, height: 841.89 }
+const MARGINS_WITH_BACKGROUND: Margins = [72, 72, 72, 80]
+const MARGINS_PLAIN: Margins = [72, 72, 72, 72]
+/** Page number: distance from the right edge and from the top of the bottom margin. */
+const PAGE_NUMBER_WITH_BACKGROUND = { right: 47, top: 26 }
+const PAGE_NUMBER_PLAIN = { right: 72, top: 22 }
+/** The sample report's grey for the people on the title page and the page number. */
+const GREY = '#595959'
+const MUTED = '#94a3b8'
+/** Content box of an A4 page with the margins above. */
+const CONTENT_WIDTH = A4.width - 144
+
+/** Page size, margins, rank artwork and the page number (bottom right, none on the title page). */
+function pageFrame(withBackground: boolean, numbered = true): Record<string, unknown> {
+    const at = withBackground ? PAGE_NUMBER_WITH_BACKGROUND : PAGE_NUMBER_PLAIN
+    return {
+        pageSize: 'A4',
+        pageMargins: withBackground ? MARGINS_WITH_BACKGROUND : MARGINS_PLAIN,
+        background: withBackground ? () => ({ image: 'background', width: A4.width, height: A4.height }) : undefined,
+        footer: numbered
+            ? (currentPage: number) =>
+                  currentPage === 1 ? null : { text: String(currentPage), alignment: 'right', fontSize: 10, color: GREY, margin: [0, at.top, at.right, 0] }
+            : undefined,
+    }
+}
+
+/** Title page: the rank icon, the title in the rank colour and the people, as in the sample report. */
+function titlePage(title: string, vm: AdvancementViewModel, labels: PdfLabels, images: PdfImages, centred: boolean): Content[] {
+    // the report's title page has nothing below the people, so it sits lower, as in the sample
+    const iconTop = centred ? 66 : 0
+    return [
+        ...(images.icon
+            ? [{ image: 'icon', fit: [185, 257], alignment: 'center', margin: [0, iconTop, 0, 12] }]
+            : centred
+              ? [{ text: '', margin: [0, iconTop + 200, 0, 0] }]
+              : []),
+        { text: title, style: 'title' },
+        { text: `${labels.mentee}: ${vm.menteeName || labels.none}`, style: 'person', margin: [0, 22, 0, 8] },
+        { text: `${labels.mentor}: ${vm.mentorName || labels.none}`, style: 'person' },
+    ]
+}
 
 function ideaParagraph(vm: AdvancementViewModel): Content {
     return {
@@ -138,7 +178,6 @@ function ideaParagraph(vm: AdvancementViewModel): Content {
             s.highlighted ? { text: s.text, bold: true, decoration: 'underline', decorationColor: vm.rank.colorHex } : s.text,
         ),
         alignment: 'justify',
-        lineHeight: 1.35,
         margin: [0, 4, 0, 0],
     }
 }
@@ -207,21 +246,21 @@ function hasReport(t: TaskRow): boolean {
     return t.report.length > 0 || t.attachments.length > 0
 }
 
-/** The report text, the attachment names and the photos (two per row). */
+/** The report text, the attachment names and the photos (two per row), as in the advancement document. */
 function reportBlock(t: TaskRow, labels: PdfLabels, images: PdfImages, withHeading = true): Content[] {
     const rl = labels.reports ?? DEFAULT_REPORT_LABELS
     const photos = t.attachments.filter((a) => images.attachments?.[a.hash])
     const rows: Content[] = []
     for (let i = 0; i < photos.length; i += 2) {
         rows.push({
-            columns: photos.slice(i, i + 2).map((a) => ({ image: imageKey(a.hash), fit: [228, 200], width: 228 })),
+            columns: photos.slice(i, i + 2).map((a) => ({ image: imageKey(a.hash), fit: [216, 200], width: 216 })),
             columnGap: 12,
             margin: [0, 4, 0, 4],
         })
     }
     return [
         ...(withHeading ? [{ text: rl.report, style: 'label', margin: [0, 6, 0, 2] }] : []),
-        t.report ? { text: t.report, margin: [0, 0, 0, 4] } : { text: labels.none, color: '#94a3b8' },
+        t.report ? { text: t.report, margin: [0, 0, 0, 4] } : { text: labels.none, color: MUTED },
         ...(t.attachments.length > 0
             ? [
                   { text: `${rl.attachments}:`, style: 'label', margin: [0, 4, 0, 2] },
@@ -294,7 +333,7 @@ function requirementsTable(vm: AdvancementViewModel, labels: PdfLabels): Content
             { text: [{ text: `${r.label}. `, bold: true }, r.content] },
             r.tasks.length > 0
                 ? { stack: r.tasks.map((t) => ({ text: t.content.trim() || labels.none, margin: [0, 0, 0, 4] })) }
-                : { text: labels.none, color: '#94a3b8' },
+                : { text: labels.none, color: MUTED },
         ])
     }
     return {
@@ -315,23 +354,18 @@ function requirementsTable(vm: AdvancementViewModel, labels: PdfLabels): Content
 }
 
 function taskList(vm: AdvancementViewModel, labels: PdfLabels, locale?: string, images: PdfImages = {}): Content[] {
-    if (vm.tasks.length === 0) return [{ text: labels.none, color: '#94a3b8' }]
+    if (vm.tasks.length === 0) return [{ text: labels.none, color: MUTED }]
     const cl = labels.comments ?? DEFAULT_COMMENT_LABELS
     const rl = labels.reports ?? DEFAULT_REPORT_LABELS
     return vm.tasks.map((t) => ({
         unbreakable: t.content.length + t.report.length < 1200 && t.attachments.length === 0 && t.versions.length === 0,
         margin: [0, 0, 0, 14],
         stack: [
-            {
-                columns: [
-                    { text: `${labels.task} ${t.index}`, style: 'taskTitle', width: '*' },
-                    { text: labels.statuses[t.status] ?? t.status, style: 'statusBadge', width: 'auto' },
-                ],
-            },
+            { text: `${labels.task} ${t.index}`, style: 'taskTitle' },
             ...(t.version > 1 && t.revisedAt
                 ? [{ text: fill(rl.versionNote, { n: t.version, date: formatCalendarDate(t.revisedAt, locale) }), style: 'small', margin: [0, 1, 0, 0] }]
                 : []),
-            { text: t.content.trim() || labels.none, margin: [0, 4, 0, 6], color: t.content.trim() ? '#111827' : '#94a3b8' },
+            { text: t.content.trim() || labels.none, margin: [0, 4, 0, 6], color: t.content.trim() ? undefined : MUTED },
             ...(t.ideaFragments.length > 0
                 ? [
                       { text: labels.ideaFragment, style: 'label' },
@@ -341,7 +375,7 @@ function taskList(vm: AdvancementViewModel, labels: PdfLabels, locale?: string, 
             { text: labels.requirements, style: 'label' },
             t.requirements.length > 0
                 ? { ul: t.requirements.map((r) => ({ text: [{ text: `${r.label}. `, bold: true }, r.content] })), margin: [0, 2, 0, 0], fontSize: 9.5 }
-                : { text: labels.none, color: '#94a3b8' },
+                : { text: labels.none, color: MUTED },
             ...(vm.includeReports && hasReport(t) ? reportBlock(t, labels, images) : []),
             ...(vm.includeHistory && t.versions.length > 0
                 ? [{ text: rl.versions, style: 'label', margin: [0, 6, 0, 2] }, ...versionsBlock(t, labels, locale)]
@@ -360,16 +394,9 @@ function taskList(vm: AdvancementViewModel, labels: PdfLabels, locale?: string, 
 export function buildDocDefinition(vm: AdvancementViewModel, options: PdfOptions, images: PdfImages = {}): Record<string, unknown> {
     const { labels } = options
     const withBackground = options.background && !!images.background
-    const margins = withBackground ? MARGINS_WITH_BACKGROUND : MARGINS_PLAIN
-    const generated = formatCalendarDate(vm.generatedAt, options.locale, 'long')
-    const personLine = (label: string, name: string) => ({ text: [{ text: `${label}: `, bold: true }, name || labels.none], alignment: 'center', margin: [0, 2, 0, 0] })
 
     const content: Content[] = [
-        ...(images.icon ? [{ image: 'icon', fit: [150, 190], alignment: 'center', margin: [0, 10, 0, 14] }] : []),
-        { text: vm.rank.fullName, style: 'title', color: vm.rank.colorHex },
-        personLine(labels.mentee, vm.menteeName),
-        personLine(labels.mentor, vm.mentorName),
-        ...(vm.openedAt ? [personLine((labels.reports ?? DEFAULT_REPORT_LABELS).openedOn, formatCalendarDate(vm.openedAt, options.locale))] : []),
+        ...titlePage(vm.rank.fullName, vm, labels, images, false),
         { text: labels.idea, style: 'h2', margin: [0, 26, 0, 6] },
         ideaParagraph(vm),
         options.layout === 'table'
@@ -381,8 +408,7 @@ export function buildDocDefinition(vm: AdvancementViewModel, options: PdfOptions
         ...commentsAppendix(vm, labels, options.layout === 'table', options.locale),
     ]
     return {
-        pageSize: 'A4',
-        pageMargins: margins,
+        ...pageFrame(withBackground),
         info: {
             title: `${labels.title} – ${vm.rank.fullName}${vm.menteeName ? ` – ${vm.menteeName}` : ''}`,
             author: vm.mentorName || undefined,
@@ -394,44 +420,28 @@ export function buildDocDefinition(vm: AdvancementViewModel, options: PdfOptions
             ...(withBackground ? { background: images.background } : {}),
             ...(vm.includeReports ? attachmentImages(vm, images) : {}),
         },
-        background: withBackground ? () => ({ image: 'background', width: A4.width, height: A4.height }) : undefined,
-        header: (currentPage: number, pageCount: number) => ({
-            columns: [
-                { text: currentPage === 1 ? '' : `${vm.rank.fullName}${vm.menteeName ? ` · ${vm.menteeName}` : ''}`, width: '*' },
-                { text: `${currentPage} / ${pageCount}`, width: 'auto' },
-            ],
-            margin: [margins[0], 22, margins[2], 0],
-            fontSize: 8,
-            color: '#6b7280',
-        }),
-        content: [...content, { text: `${labels.generatedOn}: ${generated}`, style: 'small', margin: [0, 18, 0, 0] }],
+        content,
         defaultStyle: defaultStyle(options.font ?? 'Museo'),
-        styles: pdfStyles(options.font ?? 'Museo'),
+        styles: pdfStyles(vm.rank.colorHex),
     }
 }
 
-/** Text styles of both documents; with Museo the titles use its 900 weight, as in the app. */
-function pdfStyles(font: PdfFont): Record<string, unknown> {
-    const black = font === 'Museo' ? { font: 'MuseoBlack', bold: false } : { bold: true }
+/** Text styles of both documents, after the sample report (Museo 500 text, Museo 700 headings). */
+function pdfStyles(rankColor: string): Record<string, unknown> {
     return {
-        ...PDF_STYLES,
-        title: { ...PDF_STYLES.title, ...black },
-        subtitle: { fontSize: 15, bold: true, alignment: 'center', margin: [0, 0, 0, 10] },
+        title: { fontSize: 28, bold: true, alignment: 'center', characterSpacing: -0.5, color: rankColor },
+        person: { fontSize: 14, bold: true, alignment: 'center', characterSpacing: 0.75, color: GREY },
+        h2: { fontSize: 16, bold: true, color: rankColor, margin: [0, 0, 0, 8] },
+        h3: { fontSize: 14, bold: true, color: rankColor, alignment: 'justify' },
+        taskTitle: { fontSize: 14, bold: true, color: rankColor },
+        label: { fontSize: 9, bold: true, color: '#374151' },
+        small: { fontSize: 8, color: '#6b7280' },
+        tableHeader: { bold: true, fontSize: 10 },
     }
 }
 
 function defaultStyle(font: PdfFont): Record<string, unknown> {
-    return { font, fontSize: font === 'Museo' ? 10 : 10.5, lineHeight: font === 'Museo' ? 1.25 : 1.2, color: '#111827' }
-}
-
-const PDF_STYLES = {
-    title: { fontSize: 24, bold: true, alignment: 'center', margin: [0, 0, 0, 8] },
-    h2: { fontSize: 14, bold: true, margin: [0, 0, 0, 8] },
-    label: { fontSize: 9, bold: true, color: '#374151' },
-    small: { fontSize: 8, color: '#6b7280' },
-    tableHeader: { bold: true, fontSize: 10 },
-    taskTitle: { fontSize: 11.5, bold: true },
-    statusBadge: { fontSize: 8.5, bold: true, color: '#374151' },
+    return { font, fontSize: 12, lineHeight: 1.16, color: '#000000' }
 }
 
 function attachmentImages(vm: AdvancementViewModel, images: PdfImages): Record<string, string> {
@@ -440,47 +450,74 @@ function attachmentImages(vm: AdvancementViewModel, images: PdfImages): Record<s
     )
 }
 
+/** "Podsumowanie próby na stopień podharcmistrza". */
+export function reportTitle(vm: AdvancementViewModel, labels: PdfLabels): string {
+    const template = labels.reports?.reportTitle ?? DEFAULT_REPORT_LABELS.reportTitle
+    return fill(template, { rank: vm.rank.fullName, rankGenitive: vm.rank.genitiveName || vm.rank.fullName })
+}
+
+/** "Załącznik 3 – konspekt". */
+export function attachmentLine(a: AttachmentRow, labels: PdfLabels): string {
+    return fill(labels.reports?.attachmentEntry ?? DEFAULT_REPORT_LABELS.attachmentEntry, { n: a.number, name: attachmentTitle(a.name) })
+}
+
+function pdfRuns(runs: TextRun[], rankColor: string): Content[] {
+    const emphasis = emphasisColor(rankColor)
+    return runs.map((r) => {
+        if (r.link) return { text: r.text, link: r.link, color: rankColor, decoration: 'underline' }
+        if (r.emphasis) return { text: r.text, bold: true, italics: true, color: emphasis }
+        if (r.bold) return { text: r.text, bold: true }
+        return r.text
+    })
+}
+
 /**
- * Pure: view model → pdfmake definition of the report document ("Sprawozdanie z próby"), in the
- * same frame as the advancement document: rank artwork as background, a title page with the rank
- * icon, name and people, then every task with its status, content, report text, attachment names
- * and photos.
+ * Paragraphs and lists of the report text. The task's content is the heading of its part
+ * (style 'h3'), the report under it is justified text with a gap between paragraphs.
+ */
+function textBlocks(blocks: TextBlock[], rankColor: string, heading: boolean): Content[] {
+    const gap = heading ? 4 : 10
+    const out: Content[] = blocks.map((b) =>
+        b.kind === 'paragraph'
+            ? { text: pdfRuns(b.runs, rankColor), ...(heading ? { style: 'h3' } : { alignment: 'justify' }), margin: [0, 0, 0, gap] }
+            : { ul: b.items.map((runs) => ({ text: pdfRuns(runs, rankColor) })), ...(heading ? { style: 'h3' } : {}), margin: [0, 0, 0, gap] },
+    )
+    // the first paragraph of the report sits 10 pt below the heading
+    const last = out[out.length - 1] as Record<string, unknown> | undefined
+    if (heading && last) last.margin = [0, 0, 0, 10]
+    return out
+}
+
+/**
+ * Pure: view model → pdfmake definition of the report document, after the sample report: a title
+ * page ("Podsumowanie próby na stopień …", the rank icon and the people), then every task on its own
+ * page with its content as the heading and the report below, and the list of attachments at the end.
+ * The rank artwork is the background of every page, the page number is in the bottom-right corner.
  */
 export function buildReportDocDefinition(vm: AdvancementViewModel, options: ReportPdfOptions, images: PdfImages = {}): Record<string, unknown> {
-    const { labels, locale } = options
+    const { labels } = options
     const font = options.font ?? 'Museo'
     const rl = { ...DEFAULT_REPORT_LABELS, ...labels.reports }
+    const rankColor = vm.rank.colorHex
     const withBackground = !!options.background && !!images.background
-    const margins = withBackground ? MARGINS_WITH_BACKGROUND : MARGINS_PLAIN
-    const generated = formatCalendarDate(vm.generatedAt, locale, 'long')
-    const personLine = (label: string, name: string) => ({ text: [{ text: `${label}: `, bold: true }, name || labels.none], alignment: 'center', margin: [0, 2, 0, 0] })
-    const count = (status: Status) => vm.tasks.filter((t) => t.status === status).length
-    const summary = fill(rl.reportSummary ?? DEFAULT_REPORT_LABELS.reportSummary!, { completed: count(Status.COMPLETED), failed: count(Status.FAILED) })
-    const title = rl.reportTitle ?? DEFAULT_REPORT_LABELS.reportTitle!
+    const title = reportTitle(vm, labels)
+    const attachments = vm.tasks.flatMap((t) => t.attachments)
 
-    const tasks: Content[] =
-        vm.tasks.length === 0
-            ? [{ text: labels.none, color: '#94a3b8' }]
-            : vm.tasks.map((t) => ({
-                  margin: [0, 0, 0, 14],
-                  stack: [
-                      {
-                          columns: [
-                              { text: `${labels.task} ${t.index}`, style: 'taskTitle', width: '*' },
-                              { text: labels.statuses[t.status] ?? t.status, style: 'statusBadge', width: 'auto' },
-                          ],
-                      },
-                      { text: rl.taskContent ?? DEFAULT_REPORT_LABELS.taskContent!, style: 'label', margin: [0, 4, 0, 1] },
-                      { text: t.content.trim() || labels.none, color: '#4b5563', margin: [0, 0, 0, 2] },
-                      ...reportBlock(t, labels, images),
-                  ],
-              }))
+    const task = (t: TaskRow): Content[] => [
+        ...(t.content.trim() ? textBlocks(parseReportText(t.content), rankColor, true) : [{ text: labels.none, style: 'h3', margin: [0, 0, 0, 10] }]),
+        ...(t.report ? textBlocks(parseReportText(t.report), rankColor, false) : [{ text: labels.none, color: MUTED }]),
+        ...(t.attachments.length > 0
+            ? [
+                  { text: `${rl.attachments}:`, bold: true, margin: [0, 4, 0, 4] },
+                  ...t.attachments.map((a) => ({ text: attachmentLine(a, labels), margin: [0, 0, 0, 4] })),
+              ]
+            : []),
+    ]
 
     return {
-        pageSize: 'A4',
-        pageMargins: margins,
+        ...pageFrame(withBackground),
         info: {
-            title: `${title} – ${vm.rank.fullName}${vm.menteeName ? ` – ${vm.menteeName}` : ''}`,
+            title: `${title}${vm.menteeName ? ` – ${vm.menteeName}` : ''}`,
             author: vm.menteeName || undefined,
             subject: vm.rank.fullName,
             creator: 'Droga do sukcesu',
@@ -488,31 +525,61 @@ export function buildReportDocDefinition(vm: AdvancementViewModel, options: Repo
         images: {
             ...(images.icon ? { icon: images.icon } : {}),
             ...(withBackground ? { background: images.background } : {}),
-            ...attachmentImages(vm, images),
         },
-        background: withBackground ? () => ({ image: 'background', width: A4.width, height: A4.height }) : undefined,
-        header: (currentPage: number, pageCount: number) => ({
-            columns: [
-                { text: currentPage === 1 ? '' : `${title} · ${vm.rank.fullName}${vm.menteeName ? ` · ${vm.menteeName}` : ''}`, width: '*' },
-                { text: `${currentPage} / ${pageCount}`, width: 'auto' },
-            ],
-            margin: [margins[0], 22, margins[2], 0],
-            fontSize: 8,
-            color: '#6b7280',
-        }),
         content: [
-            ...(images.icon ? [{ image: 'icon', fit: [150, 190], alignment: 'center', margin: [0, 10, 0, 14] }] : []),
-            { text: vm.rank.fullName, style: 'title', color: vm.rank.colorHex },
-            { text: title, style: 'subtitle' },
-            personLine(labels.mentee, vm.menteeName),
-            personLine(labels.mentor, vm.mentorName),
-            ...(vm.openedAt ? [personLine(rl.openedOn, formatCalendarDate(vm.openedAt, locale))] : []),
-            { text: summary, alignment: 'center', color: '#4b5563', margin: [0, 10, 0, 0] },
-            { stack: [{ text: labels.tasks, style: 'h2' }, ...tasks], pageBreak: 'before' },
-            { text: `${labels.generatedOn}: ${generated}`, style: 'small', margin: [0, 18, 0, 0] },
+            ...titlePage(title, vm, labels, images, true),
+            ...(vm.tasks.length === 0
+                ? [{ text: labels.none, color: MUTED, pageBreak: 'before' }]
+                : vm.tasks.map((t) => ({ stack: task(t), pageBreak: 'before' }))),
+            ...(attachments.length > 0
+                ? [
+                      {
+                          stack: [
+                              { text: rl.attachmentList, style: 'h2' },
+                              ...attachments.map((a) => ({ text: attachmentLine(a, labels), margin: [0, 0, 0, 8] })),
+                          ],
+                          pageBreak: 'before',
+                      },
+                  ]
+                : []),
         ],
         defaultStyle: defaultStyle(font),
-        styles: pdfStyles(font),
+        styles: pdfStyles(rankColor),
+    }
+}
+
+/**
+ * Pure: the photos of the report as pages of their own ("Załącznik 3 – zbiorka" and the photo), in
+ * the report's frame but without page numbers: they go after the report, between attached PDF files,
+ * when the report is a single file. `images.attachments` holds the photos that are on this device.
+ */
+export function buildAttachmentPagesDocDefinition(
+    vm: AdvancementViewModel,
+    options: ReportPdfOptions,
+    images: PdfImages,
+): { definition: Record<string, unknown>; numbers: number[] } {
+    const withBackground = !!options.background && !!images.background
+    const photos = vm.tasks.flatMap((t) => t.attachments).filter((a) => images.attachments?.[a.hash])
+    const margins = withBackground ? MARGINS_WITH_BACKGROUND : MARGINS_PLAIN
+    const height = A4.height - margins[1] - margins[3] - 40
+    return {
+        numbers: photos.map((a) => a.number),
+        definition: {
+            ...pageFrame(withBackground, false),
+            images: {
+                ...(withBackground ? { background: images.background } : {}),
+                ...Object.fromEntries(photos.map((a) => [imageKey(a.hash), images.attachments![a.hash]!])),
+            },
+            content: photos.map((a, i) => ({
+                stack: [
+                    { text: attachmentLine(a, options.labels), style: 'h3', margin: [0, 0, 0, 10] },
+                    { image: imageKey(a.hash), fit: [CONTENT_WIDTH, height], alignment: 'center' },
+                ],
+                ...(i > 0 ? { pageBreak: 'before' } : {}),
+            })),
+            defaultStyle: defaultStyle(options.font ?? 'Museo'),
+            styles: pdfStyles(vm.rank.colorHex),
+        },
     }
 }
 
@@ -552,12 +619,10 @@ const MUSEO_FILES: Record<string, string> = {
     'Museo-500Italic.ttf': museo500ItalicUrl,
     'Museo-700.ttf': museo700Url,
     'Museo-700Italic.ttf': museo700ItalicUrl,
-    'Museo-900.ttf': museo900Url,
 }
 
 const MUSEO_FONTS: Record<string, FontFiles> = {
     Museo: { normal: 'Museo-500.ttf', bold: 'Museo-700.ttf', italics: 'Museo-500Italic.ttf', bolditalics: 'Museo-700Italic.ttf' },
-    MuseoBlack: { normal: 'Museo-900.ttf', bold: 'Museo-900.ttf', italics: 'Museo-900.ttf', bolditalics: 'Museo-900.ttf' },
 }
 
 function toBase64(buffer: ArrayBuffer): string {
@@ -666,21 +731,61 @@ export async function buildAdvancementPdf(
     return getBlob(pdfMake.createPdf(buildDocDefinition(vm, { ...options, font }, { icon, background, attachments })))
 }
 
-/** The report document ("Sprawozdanie z próby") with the photos embedded. */
+export interface ReportPdfResult {
+    blob: Blob;
+    /** Attachments that should have been appended but are not on this device yet. */
+    missing: number;
+    /** Attachments that could not be appended (a damaged or password-protected PDF, another image type). */
+    failed: number;
+}
+
+async function toBytes(blob: Blob): Promise<Uint8Array> {
+    return new Uint8Array(await blob.arrayBuffer())
+}
+
+/**
+ * The report document. With `appendAttachments` the attachments follow the list of attachments, in
+ * their order: photos as pages of their own ("Załącznik 3 – …" and the photo), PDF files page by
+ * page as they are. Otherwise the report only names them (the ZIP carries the files).
+ */
 export async function buildReportPdf(
     vm: AdvancementViewModel,
     options: ReportPdfOptions,
     imageUrls: { icon?: string; background?: string },
     loadAttachment?: AttachmentLoader,
-): Promise<Blob> {
-    const [pdfMake, icon, background, attachments] = await Promise.all([
+): Promise<ReportPdfResult> {
+    const [pdfMake, icon, background] = await Promise.all([
         loadPdfMake(),
         toDataUrl(imageUrls.icon),
         options.background ? toDataUrl(imageUrls.background) : Promise.resolve(undefined),
-        loadPhotos(vm, loadAttachment),
     ])
     const font = await loadPdfFont(pdfMake)
-    return getBlob(pdfMake.createPdf(buildReportDocDefinition(vm, { ...options, font }, { icon, background, attachments })))
+    const withFont = { ...options, font }
+    const report = await getBlob(pdfMake.createPdf(buildReportDocDefinition(vm, withFont, { icon, background })))
+    const attachments = vm.tasks.flatMap((t) => t.attachments)
+    if (!options.appendAttachments || attachments.length === 0) return { blob: report, missing: 0, failed: 0 }
+
+    const files = await Promise.all(attachments.map(async (a) => (loadAttachment ? await loadAttachment(a.hash).catch(() => undefined) : undefined)))
+    const photos: Record<string, string> = {}
+    const parts: AppendedPart[] = []
+    let missing = 0
+    let failed = 0
+    for (const [i, a] of attachments.entries()) {
+        const file = files[i]
+        if (!file) missing++
+        else if (a.type === 'image/jpeg' || a.type === 'image/png') {
+            const url = await blobToDataUrl(file).catch(() => undefined)
+            if (url) photos[a.hash] = url
+            else failed++
+        } else if (a.type === 'application/pdf') parts.push({ number: a.number, pdf: await toBytes(file) })
+        else failed++
+    }
+    const pages = buildAttachmentPagesDocDefinition(vm, withFont, { background, attachments: photos })
+    pages.numbers.forEach((number, page) => parts.push({ number, page }))
+    parts.sort((a, b) => a.number - b.number)
+    const photoPages = pages.numbers.length > 0 ? await toBytes(await getBlob(pdfMake.createPdf(pages.definition))) : null
+    const merged = await appendPdfParts(await toBytes(report), photoPages, parts)
+    return { blob: new Blob([merged.bytes as BlobPart], { type: 'application/pdf' }), missing, failed: failed + merged.failed }
 }
 
 /** ASCII file-name part: "Ćwik Łoś" → "cwik-los". */

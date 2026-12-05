@@ -27,6 +27,8 @@ export interface RequirementRow {
 
 export interface AttachmentRow {
     id: string;
+    /** "Załącznik {number}": 1, 2, 3… through every task, in task order. */
+    number: number;
     name: string;
     type: string;
     size: number;
@@ -68,6 +70,7 @@ export interface AdvancementViewModel {
     rank: {
         id: number;
         fullName: string;
+        genitiveName: string;
         shortName: string;
         colorHex: string;
         idea: string;
@@ -140,11 +143,14 @@ export function buildAdvancementViewModel(input: AdvancementViewModelInput): Adv
             edited: !!c.editedAt,
         }))
 
+    let attachmentNumber = 0
+
     return {
         rankInProgressId: rankInProgress.id,
         rank: {
             id: rank.id,
             fullName: rank.fullName,
+            genitiveName: rank.genitiveName,
             shortName: rank.shortName,
             colorHex: rank.colorHex,
             idea: rank.idea,
@@ -175,7 +181,7 @@ export function buildAdvancementViewModel(input: AdvancementViewModelInput): Adv
             revisedAt: t.revisedAt ?? null,
             report: includeReports ? (t.report ?? '').trim() : '',
             attachments: includeReports
-                ? (t.attachments ?? []).map((a) => ({ id: a.id, name: a.name, type: a.type, size: a.size, hash: a.hash }))
+                ? (t.attachments ?? []).map((a) => ({ id: a.id, number: ++attachmentNumber, name: a.name, type: a.type, size: a.size, hash: a.hash }))
                 : [],
             versions: includeHistory
                 ? (t.versions ?? []).map((v) => ({

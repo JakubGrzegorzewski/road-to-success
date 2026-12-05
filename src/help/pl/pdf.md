@@ -20,9 +20,9 @@ W widoku próby stuknij przycisk z okiem w prawym dolnym rogu („Podgląd dokum
 ### Układ: tabela wymagań czy lista zadań
 
 - **Tabela wymagań** – każde wymaganie stopnia z zadaniami, które je realizują. Dobra do sprawdzenia, czy próba „pokrywa” wszystkie wymagania. Na telefonie zamiast tabeli są karty.
-- **Lista zadań** – zadania po kolei: treść, status, fragment idei i wymagania.
+- **Lista zadań** – zadania po kolei: treść, fragment idei i wymagania.
 
-W obu układach na pierwszej stronie jest stopień, podopieczny, opiekun i idea z podkreślonymi fragmentami. Aplikacja zapamiętuje wybrany układ.
+W obu układach na pierwszej stronie jest stopień, podopieczny, opiekun i idea z podkreślonymi fragmentami. Nagłówki są w kolorze stopnia, a numer strony jest w prawym dolnym rogu, tak jak w sprawozdaniu. Aplikacja zapamiętuje wybrany układ.
 
 ### Tło stopnia
 

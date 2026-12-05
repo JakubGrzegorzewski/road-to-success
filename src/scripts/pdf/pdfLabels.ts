@@ -1,5 +1,3 @@
-import { ALL_STATUSES } from '@/scripts/interfaces'
-import { statusLabelKey } from '@/scripts/statusStyle'
 import type { PdfLabels } from './buildAdvancementPdf'
 
 /** Both PDF exports use the current UI language. The builder fills numbered references later. */
@@ -13,11 +11,8 @@ export function pdfLabels(t: (key: string, values?: Record<string, string>) => s
         requirement: t('requirement.requirement'),
         tasks: t('advancement.task.tasks'),
         task: t('advancement.task.task'),
-        status: t('status'),
         ideaFragment: t('pdf.ideaFragment'),
         none: '—',
-        generatedOn: t('pdf.generatedOn'),
-        statuses: Object.fromEntries(ALL_STATUSES.map(status => [status, t(statusLabelKey(status))])) as PdfLabels['statuses'],
         comments: {
             title: t('pdf.comments'),
             general: t('advancement.comment.general'),
@@ -37,10 +32,9 @@ export function pdfLabels(t: (key: string, values?: Record<string, string>) => s
             versionNote: t('pdf.versionNote', { n: '{n}', date: '{date}' }),
             previousVersion: t('pdf.previousVersion', { n: '{n}', date: '{date}' }),
             reason: t('pdf.reason'),
-            openedOn: t('pdf.openedOn'),
-            reportTitle: t('advancement.reportTab.title'),
-            taskContent: t('advancement.reportTab.taskContent'),
-            reportSummary: t('advancement.reportTab.pdfSummary', { completed: '{completed}', failed: '{failed}' }),
+            reportTitle: t('advancement.reportTab.pdfTitle', { rank: '{rank}', rankGenitive: '{rankGenitive}' }),
+            attachmentList: t('pdf.attachmentList'),
+            attachmentEntry: t('pdf.attachmentEntry', { n: '{n}', name: '{name}' }),
         },
     }
 }

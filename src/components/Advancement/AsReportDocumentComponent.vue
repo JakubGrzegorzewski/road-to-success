@@ -1,180 +1,242 @@
 <script setup lang="ts">
+import { computed, reactive, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import type { AdvancementViewModel } from "@/scripts/pdf/advancementViewModel";
-import { Status } from "@/scripts/interfaces";
-import { formatCalendarDate } from "@/scripts/dates";
-import { statusLabelKey } from "@/scripts/statusStyle";
-import ReportPreviewComponent from "@/components/Advancement/ReportPreviewComponent.vue";
+import type { AdvancementViewModel, AttachmentRow } from "@/scripts/pdf/advancementViewModel";
+import { attachmentTitle, emphasisColor } from "@/scripts/pdf/reportText";
+import { fileIndex, fileUrl } from "@/scripts/files/fileStore";
+import { isEmbeddableImage } from "@/scripts/files/prepareFile";
+import ReportText from "@/components/Advancement/ReportText";
 
 /**
- * Screen preview of the report document ("Sprawozdanie z próby"), the same data and frame as its
- * PDF and in the style of the advancement document preview: title page, then every task.
+ * Screen preview of the report document, page by page as in its PDF (after the sample report):
+ * the title page, every task on its own page with its content as the heading, the list of
+ * attachments and, when they go into the same file, the attachments themselves.
  */
 const props = defineProps<{
   vm: AdvancementViewModel,
   rankIcon?: string,
+  /** The attachments follow the list (the report is a single PDF). */
+  appendAttachments?: boolean,
 }>();
 
-const { t, locale } = useI18n();
-const count = (status: Status) => props.vm.tasks.filter(task => task.status === status).length;
+const { t } = useI18n();
+
+const title = computed(() => t('advancement.reportTab.pdfTitle', {
+  rank: props.vm.rank.fullName,
+  rankGenitive: props.vm.rank.genitiveName || props.vm.rank.fullName,
+}));
+const attachments = computed(() => props.vm.tasks.flatMap(task => task.attachments));
+const colors = computed(() => ({ '--rank-color': props.vm.rank.colorHex, '--rank-emphasis': emphasisColor(props.vm.rank.colorHex) }));
+const attachmentLine = (a: AttachmentRow) => t('pdf.attachmentEntry', { n: a.number, name: attachmentTitle(a.name) });
+
+const urls = reactive<Record<string, string | null>>({});
+watch(
+    () => props.appendAttachments ? attachments.value.map(a => `${a.hash}:${fileIndex.hashes.has(a.hash)}`).join(',') : '',
+    async () => {
+      if (!props.appendAttachments) return;
+      for (const a of attachments.value) {
+        if (!isEmbeddableImage(a.type) || urls[a.hash] || !fileIndex.hashes.has(a.hash)) continue;
+        urls[a.hash] = await fileUrl(a.hash);
+      }
+    },
+    { immediate: true },
+);
 </script>
 
 <template>
-  <div class="report-container report-document">
-    <div class="report-header">
+  <div class="report-document" :style="colors">
+    <section class="report-container report-page title-page">
       <img v-if="rankIcon" :src="rankIcon" :alt="vm.rank.fullName" class="rank-image"/>
-      <h1 :style="{ color: vm.rank.colorHex }">{{ vm.rank.fullName }}</h1>
-      <p class="subtitle">{{ t('advancement.reportTab.title') }}</p>
-      <div><strong>{{ t('advancement.mentee') }}:</strong> {{ vm.menteeName || '—' }}</div>
-      <div><strong>{{ t('advancement.mentor') }}:</strong> {{ vm.mentorName || '—' }}</div>
-      <div v-if="vm.openedAt"><strong>{{ t('pdf.openedOn') }}:</strong> {{ formatCalendarDate(vm.openedAt, locale) }}</div>
-      <p class="summary">{{ t('advancement.reportTab.pdfSummary', { completed: count(Status.COMPLETED), failed: count(Status.FAILED) }) }}</p>
-    </div>
+      <h1>{{ title }}</h1>
+      <p class="person">{{ t('advancement.mentee') }}: {{ vm.menteeName || '—' }}</p>
+      <p class="person">{{ t('advancement.mentor') }}: {{ vm.mentorName || '—' }}</p>
+    </section>
 
-    <section class="tasks-section">
-      <h2>{{ t('advancement.task.tasks') }}</h2>
-      <p v-if="vm.tasks.length === 0" class="muted">{{ t('advancement.task.noTasks') }}</p>
+    <section v-if="vm.tasks.length === 0" class="report-container report-page">
+      <p class="muted">{{ t('advancement.task.noTasks') }}</p>
+    </section>
 
-      <div v-for="task in vm.tasks" :key="task.id" class="task-card">
-        <div class="task-title">
-          <strong>{{ t('advancement.task.task') }} {{ task.index }}</strong>
-          <span class="status">{{ t(statusLabelKey(task.status)) }}</span>
-        </div>
-        <div class="task-row">
-          <strong class="label">{{ t('advancement.reportTab.taskContent') }}</strong>
-          <p class="task-text">{{ task.content.trim() || '—' }}</p>
-        </div>
-        <div class="task-row">
-          <strong class="label">{{ t('pdf.report') }}</strong>
-          <ReportPreviewComponent :task="task" />
-        </div>
+    <section v-for="task in vm.tasks" :key="task.id" class="report-container report-page task-page">
+      <ReportText v-if="task.content.trim()" :text="task.content" heading />
+      <h3 v-else class="report-heading muted">—</h3>
+      <ReportText v-if="task.report" :text="task.report" />
+      <p v-else class="muted">—</p>
+      <div v-if="task.attachments.length > 0" class="task-attachments">
+        <strong>{{ t('pdf.attachments') }}:</strong>
+        <p v-for="a in task.attachments" :key="a.id">{{ attachmentLine(a) }}</p>
       </div>
     </section>
+
+    <section v-if="attachments.length > 0" class="report-container report-page attachment-list">
+      <h2>{{ t('pdf.attachmentList') }}</h2>
+      <p v-for="a in attachments" :key="a.id">{{ attachmentLine(a) }}</p>
+    </section>
+
+    <template v-if="appendAttachments">
+      <section v-for="a in attachments" :key="`file-${a.id}`" class="report-container report-page attachment-page">
+        <h3 class="report-heading">{{ attachmentLine(a) }}</h3>
+        <img v-if="urls[a.hash]" :src="urls[a.hash]!" :alt="a.name" class="attachment-photo" />
+        <p v-else-if="a.type === 'application/pdf'" class="muted">{{ t('advancement.reportTab.pdfAttachmentNote') }}</p>
+      </section>
+    </template>
   </div>
 </template>
 
 <style scoped>
-.report-container {
+/* The sample report: A4, 2.54 cm margins, Museo 500 12 pt text, Museo 700 headings in the rank colour. */
+.report-page {
   font-family: var(--font);
   background: white;
   width: 210mm;
   max-width: 100%;
   min-height: 297mm;
-  padding: 20mm;
+  padding: 25.4mm;
   margin: 20px auto;
   box-shadow: 0 0 20px rgba(0, 0, 0, 0.15);
   color: #000;
-  font-size: 11pt;
-  display: block;
+  font-size: 12pt;
+  line-height: 1.16;
   box-sizing: border-box;
 }
 
-h1 {
-  font-weight: 900;
-  letter-spacing: normal;
-  margin: 10mm 0 4px;
-  text-align: center;
-}
-
-.subtitle {
-  margin: 0 0 12px;
-  font-size: 1.3em;
-  font-weight: 700;
-}
-
-.report-header {
+.title-page {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
-  padding: 20mm 20mm 10mm;
   text-align: center;
-  break-after: page;
+  padding-top: calc(25.4mm + 23mm);
 }
 
 .rank-image {
-  width: 300px;
+  width: 65mm;
   max-width: 60%;
-  padding: 20px;
+  margin-bottom: 4mm;
 }
 
-.summary {
-  margin: 12px 0 0;
-  color: #4b5563;
+h1 {
+  margin: 0 0 8mm;
+  font-size: 28pt;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.5pt;
+  color: var(--rank-color);
 }
 
-.muted {
-  color: #64748b;
+.person {
+  margin: 0 0 8pt;
+  font-size: 14pt;
+  font-weight: 700;
+  letter-spacing: 0.75pt;
+  color: #595959;
 }
 
 h2 {
-  border-bottom: 1px solid #e2e8f0;
-  padding-bottom: 8px;
-  margin-bottom: 15px;
+  margin: 0 0 8pt;
+  font-size: 16pt;
+  font-weight: 700;
+  color: var(--rank-color);
 }
 
-.task-card {
-  padding: 16px 0;
-  margin-bottom: 15px;
-  border-bottom: 1px solid #e2e8f0;
-  break-inside: avoid;
+.report-page :deep(.report-heading) {
+  margin: 0 0 4pt;
+  font-size: 14pt;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: justify;
+  color: var(--rank-color);
 }
 
-.task-title {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
+.report-page :deep(.report-list.report-heading) {
+  padding-left: 1.4em;
 }
 
-.status {
-  font-size: 0.85em;
-  color: #475569;
+/* the report starts 10 pt below the heading */
+.report-page :deep(.report-heading + :not(.report-heading)) {
+  margin-top: 6pt;
 }
 
-.task-row {
-  margin-top: 8px;
+.report-page :deep(.report-paragraph) {
+  margin: 0 0 10pt;
+  text-align: justify;
+  overflow-wrap: anywhere;
 }
 
-.label {
+.report-page :deep(.report-list:not(.report-heading)) {
+  margin: 0 0 10pt;
+  padding-left: 1.4em;
+}
+
+.report-page :deep(.emphasis) {
+  font-weight: 700;
+  font-style: italic;
+  color: var(--rank-emphasis);
+}
+
+.report-page :deep(a) {
+  color: var(--rank-color);
+  overflow-wrap: anywhere;
+}
+
+.task-attachments {
+  margin-top: 4pt;
+}
+
+.task-attachments p,
+.attachment-list p {
+  margin: 0 0 4pt;
+}
+
+.attachment-list p {
+  margin-bottom: 8pt;
+}
+
+.attachment-photo {
   display: block;
-  font-size: 0.85em;
-  color: #374151;
+  max-width: 100%;
+  max-height: 200mm;
+  margin: 0 auto;
+  object-fit: contain;
 }
 
-.task-text {
-  white-space: pre-wrap;
-  margin: 2px 0 0;
-  color: #4b5563;
+.muted {
+  color: #94a3b8;
 }
 
 @media (max-width: 959px) {
-  .report-container {
+  .report-page {
     width: auto;
     min-height: 0;
     margin: 12px;
     padding: 20px 16px;
     font-size: 15px;
   }
-  .report-header {
-    padding: 0 0 20px;
+  .title-page {
+    padding-top: 20px;
   }
   h1 {
-    margin-top: 0;
     font-size: 1.6rem;
+  }
+  .person {
+    font-size: 1rem;
+  }
+  .report-page :deep(.report-heading) {
+    font-size: 1.1rem;
+    text-align: left;
+  }
+  .report-page :deep(.report-paragraph) {
+    text-align: left;
   }
 }
 
 @media print {
-  .report-container {
+  .report-page {
     width: 210mm !important;
+    min-height: 0 !important;
     padding: 0 !important;
     margin: 0 !important;
     box-shadow: none !important;
     background: transparent !important;
-  }
-  .task-card {
-    break-inside: avoid !important;
+    break-after: page;
   }
 }
 </style>
