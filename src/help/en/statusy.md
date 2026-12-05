@@ -20,7 +20,7 @@ The status is changed in the top right corner of the task card. The numbered cir
 
 The status is also in the PDF (“Task list” layout).
 
-Completed and failed tasks are **closed**. When every task is closed, the [Report](/pomoc/sprawozdania#zakladka-sprawozdanie) tab opens.
+Completed and failed tasks are **closed**. The status does not lock the report: the [Report](/pomoc/sprawozdania#zakladka-sprawozdanie) tab is available at any time.
 
 > [!NOTE]
 > There used to be a “Submitted” status as well. It was removed, and tasks that had it are now **In progress**.
@@ -30,9 +30,9 @@ Completed and failed tasks are **closed**. When every task is closed, the [Repor
 1. The mentee adds and describes tasks – status **Created**.
 2. The mentor reads them and leaves [comments](/pomoc/komentarze), e.g. “Add the date”. The mentee improves the text and marks the notes as resolved.
 3. When the plan is agreed, the mentee starts – **In progress**.
-4. After doing the task the mentee briefly describes the result in a comment.
+4. After doing the task the mentee describes how it went in the **Report** tab (or briefly in a comment).
 5. The mentor checks it and sets **Completed** (or **Failed**), or leaves a note and the task stays **In progress**.
-6. When every task is closed, the mentee writes the [report](/pomoc/sprawozdania) in the **Report** tab.
+6. When every task is closed, the mentee completes the [report](/pomoc/sprawozdania) and downloads it as a file.
 
 > [!TIP]
 > The status is just information – anyone can change it. Agree with your mentor who sets “Completed”.

@@ -15,14 +15,13 @@ import AdvancementReportComponent from "@/components/Advancement/AdvancementRepo
 import AsReportDocumentComponent from "@/components/Advancement/AsReportDocumentComponent.vue";
 import ReportFileActions from "@/components/Advancement/ReportFileActions.vue";
 import { reportAttachmentMode } from "@/scripts/reportPrefs";
-import ToastComponent from "@/components/Universal/ToastComponent.vue";
 import HelpLink from "@/components/Universal/HelpLink.vue";
 import CommentButton from "@/components/Comments/CommentButton.vue";
 import CommentSheet from "@/components/Comments/CommentSheet.vue";
 import CommentsSummary from "@/components/Comments/CommentsSummary.vue";
 import GeneralComments from "@/components/Comments/GeneralComments.vue";
 import { anchorIdFor, COMMENTS_CONTEXT, keyFromHash, type CommentsContext } from "@/components/Comments/commentsContext";
-import { isClosedStatus, Status, type IComment, type IRankInProgress, type ITask, type IUser } from "@/scripts/interfaces.ts";
+import { Status, type IComment, type IRankInProgress, type ITask, type IUser } from "@/scripts/interfaces.ts";
 import { ITypesEnum } from "@/scripts/eventBus";
 import { Rank } from "@/scripts/database/Rank.ts";
 import { RankInProgress } from "@/scripts/database/RankInProgress.ts";
@@ -291,45 +290,16 @@ async function addTask() {
 }
 
 // ---------------------------------------------------------------- tabs: tasks / report
-/** Tasks that are neither completed nor failed (with their numbers). */
-const openTasks = computed(() =>
-    tasks.value.flatMap((task, i) => (isClosedStatus(task.status) ? [] : [i + 1])));
-const closedCount = computed(() => tasks.value.length - openTasks.value.length);
-/** The report can be written once every task is completed or failed. */
-const reportUnlocked = computed(() => tasks.value.length > 0 && openTasks.value.length === 0);
-const showReport = computed(() => props.tab === 'report' && reportUnlocked.value);
-const lockedToast = ref<{ title: string; message: string } | null>(null);
+/** The report can be written at any time, whatever the tasks' statuses. */
+const showReport = computed(() => props.tab === 'report');
 
-function lockedMessage(): { title: string; message: string } {
-  if (tasks.value.length === 0) return { title: t('advancement.reportTab.lockedTitle'), message: t('advancement.reportTab.lockedNoTasks') };
-  const list = openTasks.value.map(n => `${t('advancement.task.task')} ${n}`).join(', ');
-  return {
-    title: t('advancement.reportTab.lockedTitle'),
-    message: t('advancement.reportTab.lockedRemaining', { list }),
-  };
-}
-
-async function openReportTab() {
-  // a status changed a moment ago may not have reached this view yet
-  if (!reportUnlocked.value) tasks.value = await Task.getByRankInProgressId(props.id);
-  if (!reportUnlocked.value) {
-    lockedToast.value = lockedMessage();
-    return;
-  }
-  lockedToast.value = null;
+function openReportTab() {
   if (props.tab !== 'report') void router.push({ name: 'AdvancementReport', params: { id: props.id } });
 }
 
 function openTasksTab() {
   if (props.tab === 'report') void router.push({ name: 'Advancement', params: { id: props.id } });
 }
-
-// a link to the report (or a task reopened on another device) while it is locked: back to tasks
-watch([() => props.tab, reportUnlocked, state], () => {
-  if (state.value !== 'ready' || props.tab !== 'report' || reportUnlocked.value) return;
-  lockedToast.value = lockedMessage();
-  void router.replace({ name: 'Advancement', params: { id: props.id } });
-}, { immediate: true });
 
 // ---------------------------------------------------------------- preview & PDF
 const previewOpen = ref(false);
@@ -536,16 +506,12 @@ async function generatePdf() {
         <button
             type="button"
             class="view-tab report-tab"
-            :class="{ active: showReport, locked: !reportUnlocked }"
+            :class="{ active: showReport }"
             :aria-current="showReport ? 'page' : undefined"
-            :aria-describedby="'report-tab-state'"
-            :title="reportUnlocked ? undefined : t('advancement.reportTab.lockedTitle')"
             @click="openReportTab"
         >
-          <svg v-if="reportUnlocked" class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <svg v-else class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span>{{ t('advancement.reportTab.reportTab') }}</span>
-          <span id="report-tab-state" class="tab-state">{{ reportUnlocked ? t('advancement.reportTab.unlocked') : t('advancement.reportTab.lockedBadge', { done: closedCount, total: tasks.length }) }}</span>
         </button>
       </nav>
 
@@ -703,7 +669,6 @@ async function generatePdf() {
       <span class="fab-label" aria-hidden="true">{{ previewToggleLabel }}</span>
     </button>
 
-    <ToastComponent v-if="lockedToast" :title="lockedToast.title" :message="lockedToast.message" @close="lockedToast = null" />
     <CommentSheet v-if="sheetKey" :key="sheetKey" :target-key="sheetKey" :subtitle="sheetSubtitle" />
     <PopupComponent
         v-if="pendingRankChange"
@@ -995,21 +960,6 @@ async function generatePdf() {
   flex: none;
   width: 20px;
   height: 20px;
-}
-
-.tab-state {
-  white-space: nowrap;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  background: color-mix(in srgb, var(--status-completed) 14%, transparent);
-  color: var(--status-completed);
-}
-
-.view-tab.locked .tab-state {
-  background: color-mix(in srgb, var(--text-muted) 14%, transparent);
-  color: var(--text-muted);
 }
 
 .idea-block {

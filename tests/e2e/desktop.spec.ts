@@ -46,8 +46,12 @@ test('preview shows the requirement table on wide screens', async ({ page }) => 
     await expect(page.getByText('Zadanie 1')).toBeVisible()
 })
 
-test('a task changed after opening keeps its old version, the report opens once every task is closed', async ({ page }) => {
+test('a task changed after opening keeps its old version, the report can be written at any time', async ({ page }) => {
     await createFirstAdvancement(page)
+    // the report tab is there from the start; with no tasks yet it says where to add them
+    await openReportTab(page)
+    await expect(page.locator('.report-empty')).toContainText('Nie ma jeszcze zadań.')
+    await page.locator('.view-tab.tasks-tab').click()
     await addTask(page, 'Poprowadzę zbiórkę zastępu.')
 
     // open the advancement: the task becomes read-only and is changed on purpose
@@ -65,17 +69,16 @@ test('a task changed after opening keeps its old version, the report opens once 
     await expect(page.locator('.task-version')).toContainText('Poprowadzę zbiórkę zastępu.')
     await expect(page.locator('.task-version')).toContainText('Powód zmiany: Zgoda kapituły')
 
-    // the report tab is always there, but locked until every task is completed or failed
-    await expect(page.locator('.view-tab.report-tab')).toContainText('0 z 1')
-    await page.locator('.view-tab.report-tab').click()
-    await expect(page.getByRole('status').filter({ hasText: 'Sprawozdanie jeszcze niedostępne' })).toContainText('Jeszcze otwarte: Zadanie 1.')
-    await expect(page).not.toHaveURL(/sprawozdanie/)
+    // the report opens while the task is still open: no lock, no counter
+    await expect(page.locator('.view-tab.report-tab')).toHaveText('Sprawozdanie')
+    await openReportTab(page)
+    await expect(page.locator('.task-report')).toContainText('Poprowadzę dwie zbiórki zastępu.')
+    await page.locator('.view-tab.tasks-tab').click()
     // no "Wysłane" status any more
     await page.locator('.task-header [role=combobox]').click()
     await expect(page.locator('article.task').getByRole('option')).toHaveText(['Stworzone', 'W trakcie', 'Zakończone', 'Nieudane'])
     await page.keyboard.press('Escape')
     await setStatus(page, 'Zakończone')
-    await expect(page.locator('.view-tab.report-tab')).toContainText('gotowe')
     await openReportTab(page)
     await expect(page.locator('.task-report')).toContainText('Poprowadzę dwie zbiórki zastępu.')
 
@@ -125,12 +128,13 @@ test('a task changed after opening keeps its old version, the report opens once 
     ])
     expect(Buffer.from(zip['zalaczniki/zadanie-1/konspekt.pdf']!)).toEqual(PDF_FILE.buffer)
 
-    // reopening a task locks the report again (nothing is lost)
+    // reopening a task keeps the report open, with everything written so far
     await page.locator('.view-tab.tasks-tab').click()
     await setStatus(page, 'W trakcie')
     await page.goto(page.url() + '/sprawozdanie')
-    await expect(page.getByRole('status').filter({ hasText: 'Sprawozdanie jeszcze niedostępne' })).toBeVisible()
-    await expect(page).not.toHaveURL(/sprawozdanie$/)
+    await expect(page).toHaveURL(/sprawozdanie$/)
+    await expect(page.getByLabel('Treść sprawozdania')).toHaveValue('Zbiórka odbyła się 12 listopada.')
+    await page.locator('.view-tab.tasks-tab').click()
     await setStatus(page, 'Nieudane')
 
     // the advancement PDF can still include the reports and the previous version

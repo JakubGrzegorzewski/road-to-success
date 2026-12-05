@@ -26,7 +26,7 @@ This holds while the advancement is being planned. After [opening the advancemen
 
 ## Report {#sprawozdanie}
 
-The report for a task (text, photos and PDF files) is written in the separate **Report** tab once every task is completed or failed. Details in the guide [Reports and task changes](/pomoc/sprawozdania).
+The report for a task (text, photos and PDF files) is written in the separate **Report** tab, at any time. Details in the guide [Reports and task changes](/pomoc/sprawozdania).
 
 ## Part of the idea {#fragment-idei}
 

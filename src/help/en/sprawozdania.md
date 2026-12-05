@@ -11,9 +11,7 @@ The advancement report has its own tab. Every task has its part in it: text and 
 
 ## The Report tab {#zakladka-sprawozdanie}
 
-Below the advancement header there are two tabs: **Tasks** and **Report**. The Report tab is always visible, but it opens only when **every task is completed or failed**. Until then it shows a lock and a counter, e.g. “3 of 5” (closed tasks out of all). Choosing it shows a notification listing the tasks that are still open.
-
-When all tasks are closed, the tab shows “ready”. If someone later sets a task back, e.g. to “In progress”, the tab locks again. Written reports and attachments stay.
+Below the advancement header there are two tabs: **Tasks** and **Report**. The Report tab is available **at any time**, whatever the tasks' statuses. The report for a task can be written as you go, e.g. right after a meeting, not only at the end of the advancement.
 
 ## A report for a task {#sprawozdanie-do-zadania}
 

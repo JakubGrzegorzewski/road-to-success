@@ -101,10 +101,10 @@ test.describe('phone (360 px)', () => {
         await addTask(page, 'Poprowadzę cykl zbiórek o Prawie Harcerskim, a jego plan przygotuję razem z zastępowymi.')
         await expectNoHorizontalScroll(page)
 
-        // the report tab is locked (with a notification) until the task is closed
-        await page.locator('.view-tab.report-tab').tap()
-        await expect(page.getByRole('status').filter({ hasText: 'Sprawozdanie jeszcze niedostępne' })).toBeVisible()
+        // the report tab opens at any time, also before the task is closed
+        await openReportTab(page)
         await expectNoHorizontalScroll(page)
+        await page.locator('.view-tab.tasks-tab').tap()
 
         await page.getByRole('button', { name: 'Otwórz próbę' }).click()
         await page.locator('.modal-card').getByRole('button', { name: 'Otwórz próbę' }).tap()

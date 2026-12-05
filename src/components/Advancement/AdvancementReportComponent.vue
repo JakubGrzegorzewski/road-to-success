@@ -9,7 +9,7 @@ import { Status, type IRank, type IRankInProgress, type IRequirement, type ITask
 /**
  * The report tab of an advancement: every task with its report text and attachments, and the
  * report as a file (PDF, or a ZIP with the PDF and the original attachments).
- * Shown only when every task is completed or failed (the parent view guards that).
+ * Open at any time, whatever the tasks' statuses.
  */
 const props = withDefaults(defineProps<{
   rankInProgress: IRankInProgress;
@@ -50,6 +50,7 @@ const writtenCount = computed(() => props.tasks.filter(task => task.report.trim(
       />
     </header>
 
+    <p v-if="tasks.length === 0" class="report-empty">{{ t('advancement.reportTab.noTasks') }}</p>
     <TaskReportComponent v-for="(task, i) in tasks" :key="task.id" :task="task" :index="i + 1" />
   </section>
 </template>
@@ -96,6 +97,14 @@ const writtenCount = computed(() => props.tasks.filter(task => task.report.trim(
 .report-summary {
   font-weight: 700;
   margin-bottom: var(--space-xs);
+}
+
+.report-empty {
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  color: var(--text-muted);
 }
 
 @media (max-width: 599px) {

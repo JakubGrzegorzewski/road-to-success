@@ -72,9 +72,7 @@ export async function setStatus(page: Page, status: 'Stworzone' | 'W trakcie' | 
 
 /** Opens the report tab (every task must be completed or failed). */
 export async function openReportTab(page: Page) {
-    const tab = page.locator('.view-tab.report-tab')
-    await expect(tab).toContainText('gotowe')
-    await tab.click()
+    await page.locator('.view-tab.report-tab').click()
     await expect(page).toHaveURL(/\/sprawozdanie$/)
     await expect(page.getByRole('heading', { name: 'Sprawozdanie z próby' })).toBeVisible()
 }

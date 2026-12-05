@@ -11,9 +11,7 @@ Sprawozdanie z próby ma osobną zakładkę. Każde zadanie ma w nim swoją czę
 
 ## Zakładka Sprawozdanie
 
-Pod nagłówkiem próby są dwie zakładki: **Zadania** i **Sprawozdanie**. Zakładka Sprawozdanie jest widoczna zawsze, ale otwiera się dopiero, gdy **wszystkie zadania są zakończone albo nieudane**. Do tego czasu ma kłódkę i licznik, np. „3 z 5” (zamknięte zadania z wszystkich). Po jej wybraniu pojawia się powiadomienie z listą zadań, które są jeszcze otwarte.
-
-Gdy zadania są zamknięte, przy zakładce pojawia się „gotowe”. Jeśli ktoś później zmieni status zadania z powrotem, np. na „W trakcie”, zakładka znowu się zablokuje. Napisane sprawozdania i załączniki zostają.
+Pod nagłówkiem próby są dwie zakładki: **Zadania** i **Sprawozdanie**. Zakładka Sprawozdanie jest dostępna **w dowolnym momencie**, niezależnie od statusów zadań. Sprawozdanie z zadania można pisać na bieżąco, np. zaraz po zbiórce, a nie dopiero na końcu próby.
 
 ## Sprawozdanie do zadania
 
