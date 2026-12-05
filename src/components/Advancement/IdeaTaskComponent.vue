@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from "vue";
+import { formatCalendarDate } from "@/scripts/dates";
 import { useI18n } from "vue-i18n";
 import ButtonComponent from "@/components/Universal/ButtonComponent.vue";
 import TextSelectionComponent from "@/components/Universal/TextSelectionComponent.vue";
@@ -109,7 +110,6 @@ function remove() {
 }
 
 const label = (r: IRequirement) => requirementLabel(r, props.requirements)
-const date = (ts: number) => new Date(ts).toLocaleDateString(locale.value, { year: 'numeric', month: 'short', day: 'numeric' })
 const versionNumber = computed(() => props.task.versions.length + 1)
 
 const comments = useCommentsContext()
@@ -120,7 +120,7 @@ const threadInline = computed(() => comments.isOpen(commentKey.value) && !commen
 <template>
   <TaskComponent :id="comments.anchorId(commentKey)" class="task-anchor" :task="props.task" :index="index" @delete:task="remove" @update:status="setStatus">
     <template #header-actions>
-      <span v-if="task.versions.length > 0" class="version-pill" :title="task.revisedAt ? t('advancement.revision.since', { date: date(task.revisedAt) }) : undefined">
+      <span v-if="task.versions.length > 0" class="version-pill" :title="task.revisedAt ? t('advancement.revision.since', { date: formatCalendarDate(task.revisedAt, locale) }) : undefined">
         {{ t('advancement.revision.version', { n: versionNumber }) }}
       </span>
       <CommentButton :target-key="commentKey" />
@@ -143,7 +143,7 @@ const threadInline = computed(() => comments.isOpen(commentKey.value) && !commen
           <p v-else class="muted">—</p>
         </div>
         <div class="locked-actions">
-          <span v-if="task.revisedAt" class="muted version-note">{{ t('advancement.revision.versionSince', { n: versionNumber, date: date(task.revisedAt) }) }}</span>
+          <span v-if="task.revisedAt" class="muted version-note">{{ t('advancement.revision.versionSince', { n: versionNumber, date: formatCalendarDate(task.revisedAt, locale) }) }}</span>
           <ButtonComponent class="change-task" :button-text="t('advancement.revision.change')" button-style="default-light" @click="startEditing()" />
         </div>
       </div>

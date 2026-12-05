@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import AdvancementPreviewDocument from "./AdvancementPreviewDocument.vue";
+import { formatCalendarDate } from "@/scripts/dates";
 import type { AdvancementViewModel } from "@/scripts/pdf/advancementViewModel";
 import { useLayout } from "@/scripts/composables";
 import ReportCommentsComponent from "@/components/Advancement/ReportCommentsComponent.vue";
@@ -14,7 +16,6 @@ const props = defineProps<{
 
 const { t, locale } = useI18n();
 const { isWide } = useLayout();
-const date = (ts: number) => new Date(ts).toLocaleDateString(locale.value, { year: 'numeric', month: 'short', day: 'numeric' });
 
 const reportTasks = computed(() => (props.vm.includeReports ? props.vm.tasks.filter(task => task.report || task.attachments.length > 0) : []));
 const versionTasks = computed(() => (props.vm.includeHistory ? props.vm.tasks.filter(task => task.versions.length > 0) : []));
@@ -30,19 +31,7 @@ const appendix = computed(() => props.vm.includeComments
 </script>
 
 <template>
-  <div class="report-container">
-    <div class="report-header">
-      <img v-if="rankIcon" :src="rankIcon" :alt="vm.rank.fullName" class="rank-image"/>
-      <h1>{{ vm.rank.fullName }}</h1>
-      <div><strong>{{ t('advancement.mentee') }}:</strong> {{ vm.menteeName || '—' }}</div>
-      <div><strong>{{ t('advancement.mentor') }}:</strong> {{ vm.mentorName || '—' }}</div>
-      <div v-if="vm.openedAt"><strong>{{ t('pdf.openedOn') }}:</strong> {{ date(vm.openedAt) }}</div>
-    </div>
-
-    <article class="rank-idea">
-      <template v-for="(segment, i) in vm.ideaSegments" :key="i"><span :class="{ 'idea-part-highlight': segment.highlighted }">{{ segment.text }}</span></template>
-    </article>
-
+  <AdvancementPreviewDocument :vm="vm" :rank-icon="rankIcon" layout="table">
     <section v-if="vm.requirements.length > 0" class="matrix-section">
       <h2>{{ t('advancement.requirements') }}</h2>
 
@@ -97,7 +86,7 @@ const appendix = computed(() => props.vm.includeComments
       <article v-for="task in versionTasks" :key="task.id" class="appendix-task">
         <h3>{{ t('advancement.task.task') }} {{ task.index }}</h3>
         <div v-for="v in [...task.versions].reverse()" :key="v.number" class="old-version">
-          <span class="version-note">{{ t('pdf.previousVersion', { n: v.number, date: date(v.replacedAt) }) }}<template v-if="v.changedByName"> · {{ v.changedByName }}</template></span>
+          <span class="version-note">{{ t('pdf.previousVersion', { n: v.number, date: formatCalendarDate(v.replacedAt, locale) }) }}<template v-if="v.changedByName"> · {{ v.changedByName }}</template></span>
           <span v-if="v.reason">{{ t('pdf.reason') }}: {{ v.reason }}</span>
           <span class="appendix-task-content">{{ v.content.trim() || '—' }}</span>
         </div>
@@ -113,59 +102,11 @@ const appendix = computed(() => props.vm.includeComments
         </template>
       </dl>
     </section>
-  </div>
+  </AdvancementPreviewDocument>
 </template>
 
 <style scoped>
-h1 {
-  font-weight: 700;
-  letter-spacing: normal;
-  margin: 10mm 0 8px;
-  text-align: center;
-}
-
 h2 { border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 15px; }
-
-.rank-image{
-  width: 300px;
-  max-width: 60%;
-  padding: 20px;
-}
-
-.report-header {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: 0 20mm 20mm 20mm;
-}
-
-.rank-idea {
-  text-align: justify;
-  line-height: 1.6;
-  break-after: page;
-}
-
-.idea-part-highlight {
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 2px;
-}
-
-.report-container {
-  font-family: var(--font);
-  background: white;
-  width: 210mm;
-  max-width: 100%;
-  min-height: 297mm;
-  padding: 20mm;
-  margin: 20px auto;
-  box-shadow: 0 0 20px rgba(0, 0, 0, 0.15);
-  color: #000;
-  font-size: 11pt;
-  display: block;
-}
 
 .report-container h2,
 .report-container header {
@@ -292,54 +233,8 @@ h2 { border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 15px;
   margin-bottom: 2px;
 }
 
-/* tablets and phones: fluid "paper" instead of a fixed A4 sheet */
-@media (max-width: 959px) {
-  .report-container {
-    width: auto;
-    min-height: 0;
-    margin: 12px;
-    padding: 20px 16px;
-    font-size: 15px;
-  }
-  .report-header {
-    padding: 0 0 20px;
-  }
-  h1 {
-    margin-top: 0;
-    font-size: 1.6rem;
-  }
-  .rank-idea {
-    text-align: left;
-  }
-}
-
 @media print {
   @page { size: A4; margin: 15mm; }
-
-  html, body {
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #fff !important;
-  }
-
-  #app, main, .v-application {
-    display: block !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    width: auto !important;
-    height: auto !important;
-    min-height: 0 !important;
-  }
-  .report-container {
-    position: static !important;
-    width: 210mm !important;
-    padding: 5mm !important;
-    box-shadow: none !important;
-    color: #000 !important;
-    display: block !important;
-    box-sizing: border-box !important;
-    background: transparent !important;
-  }
 
   header, h2 { border-color: #000 !important; }
 

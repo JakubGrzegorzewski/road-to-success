@@ -10,13 +10,14 @@ import { deleteCommentsWhere } from './Comment'
 import { User } from './User'
 
 function read(id: string, m: RecordMap): IRankInProgress {
+    const openedAt = readNumber(m, 'openedAt')
     return {
         id,
         rankId: readNumber(m, 'rankId', Rank.default().id),
         personId: readString(m, 'personId'),
         mentorId: readString(m, 'mentorId'),
         createdAt: readNumber(m, 'createdAt'),
-        openedAt: readNumber(m, 'openedAt') > 0 ? readNumber(m, 'openedAt') : null,
+        openedAt: openedAt > 0 ? openedAt : null,
     }
 }
 
@@ -84,31 +85,28 @@ export class RankInProgress {
     }
 
     /**
-     * Writes only the fields that differ from the document. Changing the rank removes the
+     * Callers editing one field can omit the others so edits from a peer survive. Changing the rank removes the
      * advancement's tasks (they belong to the old rank's idea/requirements) and the comments on the
      * old rank's requirements, in the same transaction. General comments stay.
      */
-    static async update(rankInProgress: IRankInProgress | undefined): Promise<IRankInProgress | undefined> {
-        if (!rankInProgress) throw new Error('ranksInProgress is undefined')
+    static async update(change: (Pick<IRankInProgress, 'id'> & Partial<IRankInProgress>) | undefined): Promise<IRankInProgress | undefined> {
+        if (!change) throw new Error('ranksInProgress is undefined')
+        const { id, rankId, personId, mentorId } = change
         await storeReady()
-        const m = getMaps().ranksInProgress.get(rankInProgress.id)
+        const m = getMaps().ranksInProgress.get(id)
         if (!m) return undefined
-        const current = read(rankInProgress.id, m)
         getDoc().transact(() => {
-            if (current.rankId !== rankInProgress.rankId) {
-                deleteTasksWhere((t) => readString(t, 'rankInProgressId') === rankInProgress.id)
+            if (rankId !== undefined && rankId !== readNumber(m, 'rankId', Rank.default().id)) {
+                deleteTasksWhere((t) => readString(t, 'rankInProgressId') === id)
                 deleteCommentsWhere(
-                    (c) =>
-                        c.rankInProgressId === rankInProgress.id &&
-                        c.targetType === 'requirement' &&
-                        Requirement.find(Number(c.targetId))?.rankId !== rankInProgress.rankId,
+                    (c) => c.rankInProgressId === id && c.targetType === 'requirement' && Requirement.find(Number(c.targetId))?.rankId !== rankId,
                 )
-                m.set('rankId', rankInProgress.rankId)
+                m.set('rankId', rankId)
             }
-            if (current.personId !== rankInProgress.personId) m.set('personId', rankInProgress.personId)
-            if (current.mentorId !== rankInProgress.mentorId) m.set('mentorId', rankInProgress.mentorId)
+            if (personId !== undefined && personId !== readString(m, 'personId')) m.set('personId', personId)
+            if (mentorId !== undefined && mentorId !== readString(m, 'mentorId')) m.set('mentorId', mentorId)
         }, LOCAL_ORIGIN)
-        return rankInProgress
+        return read(id, m)
     }
 
     /**

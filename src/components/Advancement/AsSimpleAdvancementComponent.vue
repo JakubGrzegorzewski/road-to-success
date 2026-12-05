@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import AdvancementPreviewDocument from "./AdvancementPreviewDocument.vue";
+import { formatCalendarDate } from "@/scripts/dates";
 import type { AdvancementViewModel } from "@/scripts/pdf/advancementViewModel";
-import { Status } from "@/scripts/interfaces";
+import { statusLabelKey } from "@/scripts/statusStyle";
 import ReportCommentsComponent from "@/components/Advancement/ReportCommentsComponent.vue";
 import ReportPreviewComponent from "@/components/Advancement/ReportPreviewComponent.vue";
 import { computed } from "vue";
@@ -13,7 +15,6 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
-const date = (ts: number) => new Date(ts).toLocaleDateString(locale.value, { year: 'numeric', month: 'short', day: 'numeric' });
 
 /** General and requirement comments go after the tasks (task comments sit under their task). */
 const otherComments = computed(() => props.vm.includeComments
@@ -23,29 +24,10 @@ const otherComments = computed(() => props.vm.includeComments
     ].filter(e => e.rows.length > 0)
   : []);
 
-const statusKey: Record<Status, string> = {
-  [Status.DRAFT]: 'statusOptions.draft',
-  [Status.CREATED]: 'statusOptions.created',
-  [Status.IN_PROGRESS]: 'statusOptions.in_progress',
-  [Status.COMPLETED]: 'statusOptions.completed',
-  [Status.FAILED]: 'statusOptions.failed',
-}
 </script>
 
 <template>
-  <div class="report-container">
-      <div class="report-header">
-        <img v-if="rankIcon" :src="rankIcon" :alt="vm.rank.fullName" class="rank-image"/>
-        <h1>{{ vm.rank.fullName }}</h1>
-        <div><strong>{{ t('advancement.mentee') }}:</strong> {{ vm.menteeName || '—' }}</div>
-        <div><strong>{{ t('advancement.mentor') }}:</strong> {{ vm.mentorName || '—' }}</div>
-        <div v-if="vm.openedAt"><strong>{{ t('pdf.openedOn') }}:</strong> {{ date(vm.openedAt) }}</div>
-      </div>
-
-      <article class="rank-idea">
-        <template v-for="(segment, i) in vm.ideaSegments" :key="i"><span :class="{ 'idea-part-highlight': segment.highlighted }">{{ segment.text }}</span></template>
-      </article>
-
+  <AdvancementPreviewDocument :vm="vm" :rank-icon="rankIcon" layout="simple">
       <section class="tasks-section">
         <h2>{{ t('advancement.task.tasks') }}</h2>
         <p v-if="vm.tasks.length === 0" class="muted">{{ t('advancement.task.noTasks') }}</p>
@@ -53,9 +35,9 @@ const statusKey: Record<Status, string> = {
         <div v-for="task in vm.tasks" :key="task.id" class="task-card">
           <div class="task-title">
             <strong>{{ t('advancement.task.task') }} {{ task.index }}</strong>
-            <span class="status">{{ t(statusKey[task.status]) }}</span>
+            <span class="status">{{ t(statusLabelKey(task.status)) }}</span>
           </div>
-          <p v-if="task.version > 1 && task.revisedAt" class="version-note">{{ t('pdf.versionNote', { n: task.version, date: date(task.revisedAt) }) }}</p>
+          <p v-if="task.version > 1 && task.revisedAt" class="version-note">{{ t('pdf.versionNote', { n: task.version, date: formatCalendarDate(task.revisedAt, locale) }) }}</p>
           <p class="task-text">{{ task.content || '—' }}</p>
 
           <div v-if="task.ideaFragments.length > 0" class="task-row">
@@ -81,7 +63,7 @@ const statusKey: Record<Status, string> = {
           <div v-if="vm.includeHistory && task.versions.length > 0" class="task-row">
             <strong>{{ t('pdf.versions') }}:</strong>
             <div v-for="v in [...task.versions].reverse()" :key="v.number" class="old-version">
-              <span class="version-note">{{ t('pdf.previousVersion', { n: v.number, date: date(v.replacedAt) }) }}<template v-if="v.changedByName"> · {{ v.changedByName }}</template></span>
+              <span class="version-note">{{ t('pdf.previousVersion', { n: v.number, date: formatCalendarDate(v.replacedAt, locale) }) }}<template v-if="v.changedByName"> · {{ v.changedByName }}</template></span>
               <span v-if="v.reason" class="version-reason">{{ t('pdf.reason') }}: {{ v.reason }}</span>
               <span class="version-text">{{ v.content.trim() || '—' }}</span>
             </div>
@@ -101,44 +83,10 @@ const statusKey: Record<Status, string> = {
           <ReportCommentsComponent :rows="entry.rows" />
         </div>
       </section>
-  </div>
+  </AdvancementPreviewDocument>
 </template>
 
 <style scoped>
-h1 {
-  font-weight: 700;
-  letter-spacing: normal;
-  margin: 10mm 0 8px;
-  text-align: center;
-}
-
-.report-header {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: 20mm;
-}
-
-.rank-image{
-  width: 300px;
-  max-width: 60%;
-  padding: 20px;
-}
-
-.rank-idea {
-  text-align: justify;
-  line-height: 1.6;
-  break-after: page;
-}
-
-.idea-part-highlight {
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 2px;
-}
-
 .muted {
   color: #64748b;
 }
@@ -217,68 +165,9 @@ h2 {
   margin-bottom: 15px;
 }
 
-.report-container {
-  font-family: var(--font);
-  background: white;
-  width: 210mm;
-  max-width: 100%;
-  min-height: 297mm;
-  padding: 20mm;
-  margin: 20px auto;
-  box-shadow: 0 0 20px rgba(0, 0, 0, 0.15);
-  color: #000;
-  font-size: 11pt;
-  display: block;
-}
-
-@media (max-width: 959px) {
-  .report-container {
-    width: auto;
-    min-height: 0;
-    margin: 12px;
-    padding: 20px 16px;
-    font-size: 15px;
-  }
-  .report-header {
-    padding: 0 0 20px;
-  }
-  h1 {
-    margin-top: 0;
-    font-size: 1.6rem;
-  }
-  .rank-idea {
-    text-align: left;
-  }
-}
-
 @media print {
   @page { size: A4; margin: 0; }
 
-  html, body {
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #fff !important;
-  }
-
-  #app, main, .v-application {
-    display: block !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    width: auto !important;
-    height: auto !important;
-    min-height: 0 !important;
-  }
-
-  .report-container {
-    position: static !important;
-    width: 210mm !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-    color: #000 !important;
-    display: block !important;
-    box-sizing: border-box !important;
-    background: transparent !important;
-  }
   h2, h3 {
     break-after: avoid !important;
   }

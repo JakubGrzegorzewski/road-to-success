@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import * as Y from 'yjs'
 import { Status } from '@/scripts/interfaces'
 import { User } from '@/scripts/database/User'
 import { RankInProgress } from '@/scripts/database/RankInProgress'
@@ -7,7 +8,7 @@ import { TaskComment } from '@/scripts/database/TaskComment'
 import { Rank } from '@/scripts/database/Rank'
 import { Requirement } from '@/scripts/database/Requirement'
 import { getMaps } from '@/scripts/store/doc'
-import { freshDoc, seedAdvancement } from './helpers'
+import { freshDoc, seedAdvancement, syncDocs } from './helpers'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
@@ -65,6 +66,23 @@ describe('RankInProgress facade', () => {
         expect((await RankInProgress.getById(rip.id)).rankId).toBe(1)
         expect(await Task.getByRankInProgressId(rip.id)).toHaveLength(0)
         expect(getMaps().comments.size).toBe(0)
+    })
+
+    it('keeps a synced rank and its tasks when a person is edited from an older view', async () => {
+        const local = freshDoc()
+        const { rip, mentor, mentee } = await seedAdvancement(0)
+        const remote = new Y.Doc()
+        syncDocs(local, remote)
+
+        freshDoc(remote)
+        await RankInProgress.update({ ...rip, rankId: 1, personId: mentor.id })
+        const task = await Task.add(rip.id)
+        syncDocs(local, remote)
+
+        freshDoc(local)
+        await RankInProgress.update({ id: rip.id, mentorId: mentee.id })
+        expect(await RankInProgress.getById(rip.id)).toMatchObject({ rankId: 1, personId: mentor.id, mentorId: mentee.id })
+        expect(await Task.getByRankInProgressId(rip.id)).toEqual([task])
     })
 
     it('cascades deletes to tasks and comments in one transaction', async () => {

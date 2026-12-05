@@ -1,5 +1,9 @@
 import { Status } from './interfaces'
 
+export function statusLabelKey(status: Status): string {
+    return `statusOptions.${status.toLowerCase()}`
+}
+
 /** Colour token of a task status: trail waypoints, status pickers and progress bars (docs/DESIGN.md). */
 export function statusColor(status: Status | undefined): string {
     switch (status) {

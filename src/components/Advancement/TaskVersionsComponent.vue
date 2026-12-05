@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { formatCalendarDate } from "@/scripts/dates";
 import { useI18n } from "vue-i18n";
 import type { IRank, IRequirement, ITaskVersion } from "@/scripts/interfaces";
 import { requirementLabel } from "@/scripts/database/Requirement";
@@ -15,7 +16,6 @@ const props = defineProps<{
 const { t, locale } = useI18n();
 
 const newestFirst = computed(() => [...props.versions].reverse());
-const date = (ts: number) => new Date(ts).toLocaleDateString(locale.value, { year: 'numeric', month: 'short', day: 'numeric' });
 const labels = (ids: number[]) =>
   props.requirements.filter(r => ids.includes(r.id)).map(r => ({ id: r.id, label: requirementLabel(r, props.requirements), content: r.content }));
 const fragments = (v: ITaskVersion) => taskIdeaFragments({ partIdea: v.partIdea }, props.rank.idea);
@@ -28,7 +28,7 @@ const fragments = (v: ITaskVersion) => taskIdeaFragments({ partIdea: v.partIdea 
       <li v-for="v in newestFirst" :key="`${v.number}-${v.replacedAt}`" class="task-version">
         <p class="version-head">
           <strong>{{ t('advancement.revision.version', { n: v.number }) }}</strong>
-          · {{ t('advancement.revision.replacedOn', { date: date(v.replacedAt) }) }}
+          · {{ t('advancement.revision.replacedOn', { date: formatCalendarDate(v.replacedAt, locale) }) }}
           <template v-if="v.changedByName"> · {{ t('advancement.revision.by', { name: v.changedByName }) }}</template>
         </p>
         <p v-if="v.reason" class="version-reason"><strong>{{ t('advancement.revision.reasonLabel') }}:</strong> {{ v.reason }}</p>

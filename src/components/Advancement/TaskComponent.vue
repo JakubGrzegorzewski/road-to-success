@@ -4,8 +4,8 @@ import { useI18n } from "vue-i18n";
 import ButtonComponent from "@/components/Universal/ButtonComponent.vue";
 import DropDownSelectionComponent from "@/components/Universal/DropDownSelectionComponent.vue";
 import PopupComponent from "@/components/Universal/PopupComponent.vue";
-import { Status, type ITask } from "@/scripts/interfaces.ts";
-import { statusColor } from "@/scripts/statusStyle";
+import { ALL_STATUSES, Status, type ITask } from "@/scripts/interfaces.ts";
+import { statusColor, statusLabelKey } from "@/scripts/statusStyle";
 
 /** Card frame of a task: status selector (+ `header-actions` slot), content slot, delete with confirmation. */
 const props = defineProps<{
@@ -19,18 +19,10 @@ const emits = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const shouldShowAccept = ref<boolean>(false);
+const shouldShowAccept = ref(false);
 
-function onStatusChange(status: Status) {
-  emits('update:status', status);
-}
-
-const statusOptions = [
-  { value: Status.CREATED, label: 'statusOptions.created' },
-  { value: Status.IN_PROGRESS, label: 'statusOptions.in_progress' },
-  { value: Status.COMPLETED, label: 'statusOptions.completed' },
-  { value: Status.FAILED, label: 'statusOptions.failed' },
-];
+const statusOptions = ALL_STATUSES.filter(status => status !== Status.DRAFT)
+    .map(value => ({ value, label: statusLabelKey(value) }));
 
 </script>
 
@@ -48,7 +40,7 @@ const statusOptions = [
             translate-labels
             styles="width: 172px"
             :dot-color="statusColor(props.task.status)"
-            @update:model-value="onStatusChange"
+            @update:model-value="emits('update:status', $event)"
         >
           <template #option="{ option }">
             <span class="status-option-dot" :style="{ backgroundColor: statusColor(option.value) }" aria-hidden="true" />

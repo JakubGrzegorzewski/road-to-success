@@ -46,7 +46,7 @@ export default defineConfig(({ mode }) => ({
             workbox: {
                 // everything needed offline, including pdfmake (PDF works without network) and the
                 // help articles with their screenshots (webp)…
-                globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,ttf,woff2,webmanifest}'],
+                globPatterns: ['**/*.{js,css,html,svg,png,jpg,jpeg,webp,ico,ttf,woff2,webmanifest}'],
                 // …except the A4 page backgrounds (≈ 300 KB each): cached on first use instead
                 globIgnores: ['**/*-background-*.png'],
                 maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,

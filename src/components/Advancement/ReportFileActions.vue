@@ -2,12 +2,14 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import ButtonComponent from "@/components/Universal/ButtonComponent.vue";
+import FileReadyDialog from "@/components/Universal/FileReadyDialog.vue";
 import PopupComponent from "@/components/Universal/PopupComponent.vue";
-import { Status, type IRank, type IRankInProgress, type IRequirement, type ITask, type IUser } from "@/scripts/interfaces";
+import type { IRank, IRankInProgress, IRequirement, ITask, IUser } from "@/scripts/interfaces";
 import { buildAdvancementViewModel } from "@/scripts/pdf/advancementViewModel";
-import { buildReportPdf, loadPdfMake, reportFileBase, type PdfLabels } from "@/scripts/pdf/buildAdvancementPdf";
-import { deliverFile } from "@/scripts/pdf/deliverPdf";
-import { fileIndex, getFile } from "@/scripts/files/fileStore";
+import { buildReportPdf, loadPdfMake, reportFileBase } from "@/scripts/pdf/buildAdvancementPdf";
+import { pdfLabels } from "@/scripts/pdf/pdfLabels";
+import { deliverFile, type GeneratedFile } from "@/scripts/pdf/deliverPdf";
+import { fileIndex, getFile, getFileBlob } from "@/scripts/files/fileStore";
 import { rankBackgroundUrl, rankIconUrl } from "@/scripts/rankAssets";
 
 /**
@@ -29,14 +31,12 @@ const props = withDefaults(defineProps<{
 
 const { t, locale } = useI18n();
 
-const attachmentCount = computed(() => props.tasks.reduce((n, task) => n + task.attachments.length, 0));
-const missingCount = computed(() =>
-    props.tasks.flatMap(task => task.attachments).filter(a => !fileIndex.hashes.has(a.hash)).length);
+const hasAttachments = computed(() => props.tasks.some(task => task.attachments.length > 0));
 
 const busy = ref<'pdf' | 'zip' | null>(null);
 const failed = ref(false);
 const notice = ref('');
-const ready = ref<{ blob: Blob; name: string } | null>(null);
+const ready = ref<GeneratedFile | null>(null);
 
 function viewModel() {
   return buildAdvancementViewModel({
@@ -50,89 +50,39 @@ function viewModel() {
   });
 }
 
-function labels(): PdfLabels {
-  return {
-    title: t('pdf.title'),
-    idea: t('advancement.idea'),
-    mentee: t('advancement.mentee'),
-    mentor: t('advancement.mentor'),
-    requirements: t('advancement.requirements'),
-    requirement: t('requirement.requirement'),
-    tasks: t('advancement.task.tasks'),
-    task: t('advancement.task.task'),
-    status: t('status'),
-    ideaFragment: t('pdf.ideaFragment'),
-    none: '—',
-    generatedOn: t('pdf.generatedOn'),
-    reports: {
-      report: t('pdf.report'),
-      reports: t('pdf.reports'),
-      attachments: t('pdf.attachments'),
-      versions: t('pdf.versions'),
-      versionNote: t('pdf.versionNote', { n: '{n}', date: '{date}' }),
-      previousVersion: t('pdf.previousVersion', { n: '{n}', date: '{date}' }),
-      reason: t('pdf.reason'),
-      openedOn: t('pdf.openedOn'),
-      reportTitle: t('advancement.reportTab.title'),
-      taskContent: t('advancement.reportTab.taskContent'),
-      reportSummary: t('advancement.reportTab.pdfSummary', { completed: '{completed}', failed: '{failed}' }),
-    },
-    statuses: {
-      [Status.DRAFT]: t('statusOptions.draft'),
-      [Status.CREATED]: t('statusOptions.created'),
-      [Status.IN_PROGRESS]: t('statusOptions.in_progress'),
-      [Status.COMPLETED]: t('statusOptions.completed'),
-      [Status.FAILED]: t('statusOptions.failed'),
-    },
-  };
-}
-
-async function loadBlob(hash: string): Promise<Blob | undefined> {
-  const file = await getFile(hash);
-  return file ? new Blob([file.data], { type: file.type }) : undefined;
-}
-
-async function makePdf() {
-  const vm = viewModel();
-  const blob = await buildReportPdf(
-      vm,
-      { labels: labels(), locale: locale.value, background: props.background },
-      { icon: rankIconUrl(props.rank), background: rankBackgroundUrl(props.rank) },
-      loadBlob,
-  );
-  return { vm, blob, name: `${reportFileBase(vm, t('advancement.reportTab.filePrefix'))}.pdf` };
-}
-
-async function deliver(blob: Blob, name: string, title: string) {
-  const result = await deliverFile(blob, name, { title });
-  // the user gesture expired while the file was being made: let them tap again
-  if (result === 'needs-gesture') ready.value = { blob, name };
-}
-
 async function run(kind: 'pdf' | 'zip') {
   if (busy.value) return;
   busy.value = kind;
   failed.value = false;
   notice.value = '';
-  const missing = missingCount.value;
   try {
-    const { vm, blob, name } = await makePdf();
-    const title = [t('advancement.reportTab.title'), props.rank.fullName, vm.menteeName].filter(Boolean).join(' – ');
-    if (kind === 'pdf') {
-      await deliver(blob, name, title);
-    } else {
+    const vm = viewModel();
+    const base = reportFileBase(vm, t('advancement.reportTab.filePrefix'));
+    const title = [t('advancement.reportTab.title'), vm.rank.fullName, vm.menteeName].filter(Boolean).join(' – ');
+    let missing = vm.tasks.flatMap(task => task.attachments).filter(a => !fileIndex.hashes.has(a.hash)).length;
+    const pdf = await buildReportPdf(
+        vm,
+        { labels: pdfLabels(t), locale: locale.value, background: props.background },
+        { icon: rankIconUrl(vm.rank), background: rankBackgroundUrl(vm.rank) },
+        getFileBlob,
+    );
+    let file: GeneratedFile = { name: `${base}.pdf`, blob: pdf };
+    if (kind === 'zip') {
       const { buildReportArchive } = await import("@/scripts/export/reportArchive");
       const archive = await buildReportArchive(
           vm,
-          { blob, name },
+          file,
           { folder: t('advancement.reportTab.zipFolder'), task: t('advancement.reportTab.zipTask') },
           async (hash) => {
             const file = await getFile(hash);
             return file ? new Uint8Array(file.data) : undefined;
           },
       );
-      await deliver(archive.blob, name.replace(/\.pdf$/, '.zip'), title);
+      file = { name: `${base}.zip`, blob: archive.blob };
+      missing = archive.missing;
     }
+    // the user gesture expired while the file was being made: let them tap again
+    if (await deliverFile(file.blob, file.name, { title }) === 'needs-gesture') ready.value = file;
     if (missing > 0) notice.value = t('advancement.reportTab.missingFiles', { n: missing }, missing);
   } catch (e) {
     console.error('[report]', e);
@@ -140,13 +90,6 @@ async function run(kind: 'pdf' | 'zip') {
   } finally {
     busy.value = null;
   }
-}
-
-async function deliverReady(prefer: 'share' | 'download') {
-  const file = ready.value;
-  if (!file) return;
-  const result = await deliverFile(file.blob, file.name, { prefer });
-  if (result !== 'needs-gesture') ready.value = null;
 }
 
 // warm up the PDF engine
@@ -165,7 +108,7 @@ void loadPdfMake().catch(() => undefined);
           @click="run('pdf')"
       />
       <ButtonComponent
-          v-if="attachmentCount > 0"
+          v-if="hasAttachments"
           class="download-report-zip"
           :button-text="busy === 'zip' ? t('advancement.reportTab.generating') : t('advancement.reportTab.downloadZip')"
           button-style="default-light"
@@ -174,19 +117,11 @@ void loadPdfMake().catch(() => undefined);
           @click="run('zip')"
       />
     </div>
-    <p v-if="!compact" class="report-files-hint">{{ attachmentCount > 0 ? t('advancement.reportTab.filesHintZip') : t('advancement.reportTab.filesHint') }}</p>
+    <p v-if="!compact" class="report-files-hint">{{ hasAttachments ? t('advancement.reportTab.filesHintZip') : t('advancement.reportTab.filesHint') }}</p>
     <p v-if="notice" class="report-notice" role="status">{{ notice }}</p>
   </div>
 
-  <PopupComponent
-      v-if="ready"
-      :title="t('pdf.ready')"
-      :message="t('pdf.readyMessage')"
-      :option-three="{ text: t('edit.close'), style: 'ghost', action: () => { ready = null } }"
-      :option-one="{ text: t('pdf.save'), action: () => deliverReady('download') }"
-      :option-two="{ text: t('pdf.share'), action: () => deliverReady('share') }"
-      :dismiss="() => { ready = null }"
-  />
+  <FileReadyDialog v-model="ready" />
   <PopupComponent
       v-if="failed"
       :title="t('advancement.reportTab.failed')"

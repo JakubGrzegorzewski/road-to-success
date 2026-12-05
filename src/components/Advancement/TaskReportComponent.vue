@@ -3,22 +3,14 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import CollaborativeTextarea from "@/components/Universal/CollaborativeTextarea.vue";
 import AttachmentListComponent from "@/components/Advancement/AttachmentListComponent.vue";
-import { Status, type ITask } from "@/scripts/interfaces";
-import { statusColor } from "@/scripts/statusStyle";
+import type { ITask } from "@/scripts/interfaces";
+import { statusColor, statusLabelKey } from "@/scripts/statusStyle";
 
 /** One task in the report tab: the task (read only), its report text and its photos and PDFs. */
 const props = defineProps<{ task: ITask; index: number }>();
 
 const { t } = useI18n();
 
-const STATUS_KEYS: Record<Status, string> = {
-  [Status.DRAFT]: 'statusOptions.draft',
-  [Status.CREATED]: 'statusOptions.created',
-  [Status.IN_PROGRESS]: 'statusOptions.in_progress',
-  [Status.COMPLETED]: 'statusOptions.completed',
-  [Status.FAILED]: 'statusOptions.failed',
-};
-const statusLabel = computed(() => t(STATUS_KEYS[props.task.status]));
 const written = computed(() => props.task.report.trim().length > 0);
 </script>
 
@@ -28,7 +20,7 @@ const written = computed(() => props.task.report.trim().length > 0);
       <header class="task-report-header">
         <span class="waypoint" aria-hidden="true">{{ index }}</span>
         <h3 class="task-report-title">{{ t('advancement.task.task') }} {{ index }}</h3>
-        <span class="status-pill"><span class="status-dot" aria-hidden="true" />{{ statusLabel }}</span>
+        <span class="status-pill"><span class="status-dot" aria-hidden="true" />{{ t(statusLabelKey(task.status)) }}</span>
         <span class="written" :class="{ done: written }">{{ written ? t('advancement.report.written') : t('advancement.report.empty') }}</span>
       </header>
 

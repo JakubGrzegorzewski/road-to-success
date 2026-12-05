@@ -1,3 +1,4 @@
+import { localIsoDay } from '@/scripts/dates'
 import * as Y from 'yjs'
 import { countRecords, docSchemaVersion, getDoc, getMaps, IMPORT_ORIGIN, readNumber, readReport, readString, SCHEMA_VERSION, type RecordCounts } from '@/scripts/store/doc'
 import { storeReady } from '@/scripts/store/persistence'
@@ -344,6 +345,5 @@ export async function exportJsonFile(now = new Date()): Promise<Blob> {
 }
 
 export function exportFileName(extension: string, now = new Date()): string {
-    const pad = (n: number) => String(n).padStart(2, '0')
-    return `road-to-success-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.${extension}`
+    return `road-to-success-${localIsoDay(now)}.${extension}`
 }

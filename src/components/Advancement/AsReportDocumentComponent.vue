@@ -2,6 +2,8 @@
 import { useI18n } from "vue-i18n";
 import type { AdvancementViewModel } from "@/scripts/pdf/advancementViewModel";
 import { Status } from "@/scripts/interfaces";
+import { formatCalendarDate } from "@/scripts/dates";
+import { statusLabelKey } from "@/scripts/statusStyle";
 import ReportPreviewComponent from "@/components/Advancement/ReportPreviewComponent.vue";
 
 /**
@@ -14,16 +16,7 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
-const date = (ts: number) => new Date(ts).toLocaleDateString(locale.value, { year: 'numeric', month: 'short', day: 'numeric' });
 const count = (status: Status) => props.vm.tasks.filter(task => task.status === status).length;
-
-const statusKey: Record<Status, string> = {
-  [Status.DRAFT]: 'statusOptions.draft',
-  [Status.CREATED]: 'statusOptions.created',
-  [Status.IN_PROGRESS]: 'statusOptions.in_progress',
-  [Status.COMPLETED]: 'statusOptions.completed',
-  [Status.FAILED]: 'statusOptions.failed',
-}
 </script>
 
 <template>
@@ -34,7 +27,7 @@ const statusKey: Record<Status, string> = {
       <p class="subtitle">{{ t('advancement.reportTab.title') }}</p>
       <div><strong>{{ t('advancement.mentee') }}:</strong> {{ vm.menteeName || '—' }}</div>
       <div><strong>{{ t('advancement.mentor') }}:</strong> {{ vm.mentorName || '—' }}</div>
-      <div v-if="vm.openedAt"><strong>{{ t('pdf.openedOn') }}:</strong> {{ date(vm.openedAt) }}</div>
+      <div v-if="vm.openedAt"><strong>{{ t('pdf.openedOn') }}:</strong> {{ formatCalendarDate(vm.openedAt, locale) }}</div>
       <p class="summary">{{ t('advancement.reportTab.pdfSummary', { completed: count(Status.COMPLETED), failed: count(Status.FAILED) }) }}</p>
     </div>
 
@@ -45,7 +38,7 @@ const statusKey: Record<Status, string> = {
       <div v-for="task in vm.tasks" :key="task.id" class="task-card">
         <div class="task-title">
           <strong>{{ t('advancement.task.task') }} {{ task.index }}</strong>
-          <span class="status">{{ t(statusKey[task.status]) }}</span>
+          <span class="status">{{ t(statusLabelKey(task.status)) }}</span>
         </div>
         <div class="task-row">
           <strong class="label">{{ t('advancement.reportTab.taskContent') }}</strong>

@@ -5,6 +5,7 @@ import { useRoute, useRouter } from "vue-router";
 import IdeaTaskComponent from "@/components/Advancement/IdeaTaskComponent.vue";
 import ButtonComponent from "@/components/Universal/ButtonComponent.vue";
 import DropDownSelectionComponent from "@/components/Universal/DropDownSelectionComponent.vue";
+import FileReadyDialog from "@/components/Universal/FileReadyDialog.vue";
 import PopupComponent from "@/components/Universal/PopupComponent.vue";
 import AsSimpleAdvancementComponent from "@/components/Advancement/AsSimpleAdvancementComponent.vue";
 import AsTableAdvancementComponent from "@/components/Advancement/AsTableAdvancementComponent.vue";
@@ -29,14 +30,16 @@ import { Requirement, requirementLabel } from "@/scripts/database/Requirement.ts
 import { Task } from "@/scripts/database/Task.ts";
 import { Comment, groupByTarget, openCount, type CommentTargetKey } from "@/scripts/database/Comment";
 import { commentPrefs, loadCommentPrefs, markCommentsSeen } from "@/scripts/commentPrefs";
+import { formatCalendarDate, localIsoDay } from "@/scripts/dates";
 import { getIdeaSegments } from "@/scripts/helperFunctions.ts";
 import { rankBackgroundUrl, rankIconUrl } from "@/scripts/rankAssets";
 import { buildAdvancementViewModel } from "@/scripts/pdf/advancementViewModel";
-import { buildAdvancementPdf, loadPdfMake, pdfFileName, type PdfLabels, type PdfLayout } from "@/scripts/pdf/buildAdvancementPdf";
+import { buildAdvancementPdf, loadPdfMake, pdfFileName, type PdfLayout } from "@/scripts/pdf/buildAdvancementPdf";
 import type { CommentScope } from "@/scripts/pdf/advancementViewModel";
-import { deliverPdf } from "@/scripts/pdf/deliverPdf";
+import { pdfLabels } from "@/scripts/pdf/pdfLabels";
+import { deliverPdf, type GeneratedFile } from "@/scripts/pdf/deliverPdf";
 import { useDbUpdates, useLayout } from "@/scripts/composables";
-import { getFile } from "@/scripts/files/fileStore";
+import { getFileBlob } from "@/scripts/files/fileStore";
 
 const { t, locale } = useI18n();
 const router = useRouter();
@@ -108,6 +111,7 @@ useDbUpdates([ITypesEnum.ERankInProgress, ITypesEnum.EUser, ITypesEnum.ETask, IT
 onMounted(load);
 watch(() => props.id, (_id, previous) => {
   if (previous) void markCommentsSeen(previous);
+  pendingRankChange.value = null;
   commentsInitialised = false;
   void load();
 });
@@ -228,51 +232,42 @@ onBeforeUnmount(() => {
 });
 
 // ---------------------------------------------------------------- editing
-const pendingRankId = ref<number | null>(null);
-const lostRequirementComments = ref(0);
+const pendingRankChange = ref<{ id: string; rankId: number; lostComments: number } | null>(null);
 
 async function requestRankChange(rankId: number) {
   if (!rankInProgress.value || rankId === rankInProgress.value.rankId) return;
-  const lost = await Comment.countLostOnRankChange(rankInProgress.value.id, rankId);
-  if (tasks.value.length === 0 && lost === 0) void RankInProgress.update({ ...rankInProgress.value, rankId });
-  else {
-    lostRequirementComments.value = lost;
-    pendingRankId.value = rankId;
-  }
+  const { id } = rankInProgress.value;
+  const [currentTasks, lostComments] = await Promise.all([
+    Task.getByRankInProgressId(id),
+    Comment.countLostOnRankChange(id, rankId),
+  ]);
+  if (props.id !== id) return;
+  if (currentTasks.length || lostComments) pendingRankChange.value = { id, rankId, lostComments };
+  else await RankInProgress.update({ id, rankId });
 }
 
 const rankChangeMessage = computed(() => {
-  const lost = lostRequirementComments.value;
+  const lost = pendingRankChange.value?.lostComments ?? 0;
   return t('popups.changeRank.message') + (lost > 0 ? ' ' + t('advancement.comment.orphanedOnRankChange', { n: lost }, lost) : '');
 });
 
 async function confirmRankChange() {
-  if (rankInProgress.value && pendingRankId.value !== null) {
-    await RankInProgress.update({ ...rankInProgress.value, rankId: pendingRankId.value });
-  }
-  pendingRankId.value = null;
+  if (!pendingRankChange.value) return;
+  const { id, rankId } = pendingRankChange.value;
+  await RankInProgress.update({ id, rankId });
+  pendingRankChange.value = null;
 }
 
-function setPerson(field: 'personId' | 'mentorId', id: string) {
-  if (rankInProgress.value) void RankInProgress.update({ ...rankInProgress.value, [field]: id });
+function setPerson(field: 'personId' | 'mentorId', personId: string) {
+  void RankInProgress.update({ id: props.id, [field]: personId });
 }
-
-const setMentee = (id: string) => setPerson('personId', id);
-const setMentor = (id: string) => setPerson('mentorId', id);
 
 // ---------------------------------------------------------------- opening the advancement
 /** yyyy-mm-dd while the "open" dialog is shown. */
 const openingDate = ref<string | null>(null);
 const confirmUndoOpening = ref(false);
-const longDate = (ts: number) => new Date(ts).toLocaleDateString(locale.value, { year: 'numeric', month: 'long', day: 'numeric' });
-
-function isoDay(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
 function startOpening() {
-  openingDate.value = isoDay(new Date());
+  openingDate.value = localIsoDay(new Date());
 }
 
 async function confirmOpening() {
@@ -335,24 +330,23 @@ watch([() => props.tab, reportUnlocked, state], () => {
   void router.replace({ name: 'Advancement', params: { id: props.id } });
 }, { immediate: true });
 
-// switching tabs (or the report locking on another device) leaves the preview
-watch(showReport, () => {
-  isPdfHidden.value = true;
-});
-
 // ---------------------------------------------------------------- preview & PDF
-const isPdfHidden = ref(true);
-const layout = ref<PdfLayout>(readPreference('rts.pdfLayout', 'table') as PdfLayout);
-const withBackground = ref(readPreference('rts.pdfBackground', '1') === '1');
+const previewOpen = ref(false);
+const previewToggleLabel = computed(() => {
+  if (previewOpen.value) return t('advancement.backToEdit');
+  return t(showReport.value ? 'advancement.reportTab.preview' : 'advancement.preview');
+});
+const layout = ref<PdfLayout>(readPreference('rts.pdfLayout', 'table') === 'simple' ? 'simple' : 'table');
+const withBackground = usePdfToggle('rts.pdfBackground', true);
 // off by default: the PDF is usually the document handed in
-const withComments = ref(readPreference('rts.pdfComments', '0') === '1');
+const withComments = usePdfToggle('rts.pdfComments');
 const commentScope = ref<CommentScope>(readPreference('rts.pdfCommentScope', 'open') === 'all' ? 'all' : 'open');
 // off by default: the report has its own file in the report tab
-const withReports = ref(readPreference('rts.pdfReports', '0') === '1');
-const withHistory = ref(readPreference('rts.pdfHistory', '0') === '1');
+const withReports = usePdfToggle('rts.pdfReports');
+const withHistory = usePdfToggle('rts.pdfHistory');
 const pdfBusy = ref(false);
 const pdfError = ref(false);
-const pdfReady = ref<{ blob: Blob; name: string } | null>(null);
+const pdfReady = ref<GeneratedFile | null>(null);
 
 function readPreference(key: string, fallback: string): string {
   try {
@@ -370,16 +364,22 @@ function writePreference(key: string, value: string) {
   }
 }
 
-watch(layout, v => writePreference('rts.pdfLayout', v));
-watch(withBackground, v => writePreference('rts.pdfBackground', v ? '1' : '0'));
-watch(withComments, v => writePreference('rts.pdfComments', v ? '1' : '0'));
-watch(commentScope, v => writePreference('rts.pdfCommentScope', v));
-watch(withReports, v => writePreference('rts.pdfReports', v ? '1' : '0'));
-watch(withHistory, v => writePreference('rts.pdfHistory', v ? '1' : '0'));
+function usePdfToggle(key: string, defaultOn = false) {
+  const enabled = ref(readPreference(key, defaultOn ? '1' : '0') === '1');
+  watch(enabled, value => writePreference(key, value ? '1' : '0'));
+  return enabled;
+}
+
+watch(layout, value => writePreference('rts.pdfLayout', value));
+watch(commentScope, value => writePreference('rts.pdfCommentScope', value));
 const hasVersions = computed(() => tasks.value.some(task => task.versions.length > 0));
-watch(isPdfHidden, hidden => {
+// switching tabs (or the report locking on another device) leaves the preview
+watch(showReport, () => {
+  previewOpen.value = false;
+});
+watch(previewOpen, open => {
   // warm up the PDF engine while the user looks at the preview
-  if (!hidden) void loadPdfMake().catch(() => undefined);
+  if (open) void loadPdfMake().catch(() => undefined);
   window.scrollTo({ top: 0 });
 });
 
@@ -411,54 +411,6 @@ const reportViewModel = computed(() => {
     includeReports: true,
   });
 });
-const previewLabel = computed(() => (showReport.value ? t('advancement.reportTab.preview') : t('advancement.preview')));
-
-function pdfLabels(): PdfLabels {
-  return {
-    title: t('pdf.title'),
-    idea: t('advancement.idea'),
-    mentee: t('advancement.mentee'),
-    mentor: t('advancement.mentor'),
-    requirements: t('advancement.requirements'),
-    requirement: t('requirement.requirement'),
-    tasks: t('advancement.task.tasks'),
-    task: t('advancement.task.task'),
-    status: t('status'),
-    ideaFragment: t('pdf.ideaFragment'),
-    none: '—',
-    generatedOn: t('pdf.generatedOn'),
-    comments: {
-      title: t('pdf.comments'),
-      general: t('advancement.comment.general'),
-      appendix: t('pdf.commentsAppendix'),
-      resolved: t('advancement.comment.resolved'),
-      mentor: t('advancement.comment.roleMentor'),
-      mentee: t('advancement.comment.roleMentee'),
-      // the builder fills the placeholders in
-      taskRef: t('pdf.taskRef', { n: '{n}' }),
-      requirementRef: t('pdf.requirementRef', { label: '{label}' }),
-      generalRef: t('pdf.generalRef'),
-    },
-    reports: {
-      report: t('pdf.report'),
-      reports: t('pdf.reports'),
-      attachments: t('pdf.attachments'),
-      versions: t('pdf.versions'),
-      // the builder fills the placeholders in
-      versionNote: t('pdf.versionNote', { n: '{n}', date: '{date}' }),
-      previousVersion: t('pdf.previousVersion', { n: '{n}', date: '{date}' }),
-      reason: t('pdf.reason'),
-      openedOn: t('pdf.openedOn'),
-    },
-    statuses: {
-      [Status.DRAFT]: t('statusOptions.draft'),
-      [Status.CREATED]: t('statusOptions.created'),
-      [Status.IN_PROGRESS]: t('statusOptions.in_progress'),
-      [Status.COMPLETED]: t('statusOptions.completed'),
-      [Status.FAILED]: t('statusOptions.failed'),
-    },
-  };
-}
 
 async function generatePdf() {
   const vm = viewModel.value;
@@ -468,12 +420,9 @@ async function generatePdf() {
   try {
     const blob = await buildAdvancementPdf(
         { ...vm, generatedAt: new Date() },
-        { layout: layout.value, labels: pdfLabels(), background: withBackground.value, locale: locale.value },
+        { layout: layout.value, labels: pdfLabels(t), background: withBackground.value, locale: locale.value },
         { icon: rankIconUrl(rank.value), background: rankBackgroundUrl(rank.value) },
-        async (hash) => {
-          const file = await getFile(hash);
-          return file ? new Blob([file.data], { type: file.type }) : undefined;
-        },
+        getFileBlob,
     );
     const name = pdfFileName(vm);
     const result = await deliverPdf(blob, name, { title: [vm.rank.fullName, vm.menteeName].filter(Boolean).join(' – ') });
@@ -487,16 +436,6 @@ async function generatePdf() {
   }
 }
 
-async function deliverReady(prefer: 'share' | 'download') {
-  const ready = pdfReady.value;
-  if (!ready) return;
-  const result = await deliverPdf(ready.blob, ready.name, { prefer });
-  if (result !== 'needs-gesture') pdfReady.value = null;
-}
-
-function print(): void {
-  window.print();
-}
 </script>
 
 <template>
@@ -510,7 +449,7 @@ function print(): void {
   </div>
 
   <template v-else-if="rankInProgress && rank">
-    <section v-if="isPdfHidden" class="rank" :style="{ '--rank-color': rank.colorHex }">
+    <section v-if="!previewOpen" class="rank" :style="{ '--rank-color': rank.colorHex }">
       <header class="rank-header">
         <div class="rank-heading">
           <span v-if="rankIconUrl(rank)" class="rank-badge"><img :src="rankIconUrl(rank)" alt="" /></span>
@@ -533,7 +472,7 @@ function print(): void {
                 :label="t('advancement.selectMentee') + ':'"
                 :options="peopleOptions"
                 block
-                @update:model-value="setMentee"
+                @update:model-value="setPerson('personId', $event)"
             />
           </div>
           <div class="field field-with-action">
@@ -543,7 +482,7 @@ function print(): void {
                   :label="t('advancement.selectMentor') + ':'"
                   :options="peopleOptions"
                   block
-                  @update:model-value="setMentor"
+                  @update:model-value="setPerson('mentorId', $event)"
               />
             </div>
             <router-link :to="'/dodaj-osobe/'" class="add-button" :aria-label="t('advancement.addPerson')" :title="t('advancement.addPerson')">
@@ -568,7 +507,7 @@ function print(): void {
 
         <div class="opening" :class="{ opened: !!rankInProgress.openedAt }">
           <p class="opening-text">
-            <strong>{{ rankInProgress.openedAt ? t('advancement.opening.openedOn', { date: longDate(rankInProgress.openedAt) }) : t('advancement.opening.planning') }}</strong>
+            <strong>{{ rankInProgress.openedAt ? t('advancement.opening.openedOn', { date: formatCalendarDate(rankInProgress.openedAt, locale, 'long') }) : t('advancement.opening.planning') }}</strong>
             <span class="opening-hint">{{ rankInProgress.openedAt ? t('advancement.opening.openedHint') : t('advancement.opening.planningHint') }}</span>
           </p>
           <ButtonComponent
@@ -649,7 +588,7 @@ function print(): void {
       </template>
     </section>
 
-    <section v-if="isPdfHidden && !showReport" class="rank-content" :aria-label="t('advancement.task.tasks')">
+    <section v-if="!previewOpen && !showReport" class="rank-content" :aria-label="t('advancement.task.tasks')">
       <IdeaTaskComponent
           v-for="(task, index) in tasks"
           :key="task.id"
@@ -677,7 +616,7 @@ function print(): void {
     </section>
 
     <AdvancementReportComponent
-        v-else-if="isPdfHidden"
+        v-else-if="!previewOpen"
         :rank-in-progress="rankInProgress"
         :rank="rank"
         :tasks="tasks"
@@ -755,32 +694,24 @@ function print(): void {
     <button
         type="button"
         class="icon-button show-pdf-button"
-        :aria-label="isPdfHidden ? previewLabel : t('advancement.backToEdit')"
-        :title="isPdfHidden ? previewLabel : t('advancement.backToEdit')"
-        @click="isPdfHidden = !isPdfHidden"
+        :aria-label="previewToggleLabel"
+        :title="previewToggleLabel"
+        @click="previewOpen = !previewOpen"
     >
-      <EyeIconComponent color="currentColor" :model-value="isPdfHidden" />
-      <span class="fab-label" aria-hidden="true">{{ isPdfHidden ? previewLabel : t('advancement.backToEdit') }}</span>
+      <EyeIconComponent color="currentColor" :model-value="!previewOpen" />
+      <span class="fab-label" aria-hidden="true">{{ previewToggleLabel }}</span>
     </button>
 
     <ToastComponent v-if="lockedToast" :title="lockedToast.title" :message="lockedToast.message" @close="lockedToast = null" />
     <CommentSheet v-if="sheetKey" :key="sheetKey" :target-key="sheetKey" :subtitle="sheetSubtitle" />
     <PopupComponent
-        v-if="pendingRankId !== null"
+        v-if="pendingRankChange"
         :title="t('popups.changeRank.title')"
         :message="rankChangeMessage"
         :option-one="{ text: t('edit.yes'), style: 'error', action: confirmRankChange }"
-        :option-two="{ text: t('edit.no'), action: () => { pendingRankId = null } }"
+        :option-two="{ text: t('edit.no'), action: () => { pendingRankChange = null } }"
     />
-    <PopupComponent
-        v-if="pdfReady"
-        :title="t('pdf.ready')"
-        :message="t('pdf.readyMessage')"
-        :option-three="{ text: t('edit.close'), style: 'ghost', action: () => { pdfReady = null } }"
-        :option-one="{ text: t('pdf.save'), action: () => deliverReady('download') }"
-        :option-two="{ text: t('pdf.share'), action: () => deliverReady('share') }"
-        :dismiss="() => { pdfReady = null }"
-    />
+    <FileReadyDialog v-model="pdfReady" />
     <PopupComponent
         v-if="openingDate !== null"
         :title="t('advancement.opening.openTitle')"

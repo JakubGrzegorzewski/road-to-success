@@ -2,19 +2,12 @@
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-
-
-const photos = import.meta.glob<string>('@/assets/images/thanks.jpeg', {
-  eager: true,
-  import: 'default',
-})
-const photo = Object.values(photos)[0] as string | undefined
 </script>
 
 <template>
   <article class="thanks">
-    <figure v-if="photo" class="photo">
-      <img :src="photo" :alt="t('thanks.photoAlt')" decoding="async" />
+    <figure class="photo">
+      <img src="@/assets/images/thanks.jpeg" :alt="t('thanks.photoAlt')" decoding="async" />
     </figure>
 
     <h1>{{ t('thanks.title') }}</h1>

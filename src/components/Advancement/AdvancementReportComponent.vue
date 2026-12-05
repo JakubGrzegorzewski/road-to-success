@@ -28,7 +28,7 @@ const writtenCount = computed(() => props.tasks.filter(task => task.report.trim(
 </script>
 
 <template>
-  <section class="report-tab" :aria-labelledby="'report-tab-title'">
+  <section class="report-tab" aria-labelledby="report-tab-title">
     <header class="report-intro">
       <div class="report-heading">
         <h2 id="report-tab-title">{{ t('advancement.reportTab.title') }}</h2>

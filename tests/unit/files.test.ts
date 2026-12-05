@@ -3,7 +3,7 @@ import * as Y from 'yjs'
 import { Task } from '@/scripts/database/Task'
 import { eventBus, ITypesEnum } from '@/scripts/eventBus'
 import { startEventBridge } from '@/scripts/store/events'
-import { __resetFileStore, deleteFile, fileIndex, getFile, hasFile, initFileStore, putFile } from '@/scripts/files/fileStore'
+import { __resetFileStore, deleteFile, fileIndex, fileUrl, getFile, hasFile, initFileStore, putFile } from '@/scripts/files/fileStore'
 import { sha256Hex } from '@/scripts/files/hash'
 import { missingFileHashes, startAttachmentJanitor } from '@/scripts/files/attachments'
 import { attachmentKind, withExtension } from '@/scripts/files/prepareFile'
@@ -43,6 +43,20 @@ describe('file store', () => {
         await deleteFile(hash)
         expect(await hasFile(hash)).toBe(false)
         expect(await getFile(hash)).toBeUndefined()
+    })
+
+    it('shares one preview URL between simultaneous readers and renews it after re-adding a file', async () => {
+        const data = bytes('zdjęcie')
+        const hash = await putFile(data, 'image/jpeg')
+        const [first, second] = await Promise.all([fileUrl(hash), fileUrl(hash)])
+        expect(first).toMatch(/^blob:/)
+        expect(second).toBe(first)
+        await deleteFile(hash)
+        expect(await fileUrl(hash)).toBeNull()
+        await putFile(data, 'image/jpeg')
+        const renewed = await fileUrl(hash)
+        expect(renewed).toMatch(/^blob:/)
+        expect(renewed).not.toBe(first)
     })
 
     it('refuses bytes that do not match the expected hash', async () => {

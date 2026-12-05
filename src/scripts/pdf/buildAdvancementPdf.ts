@@ -1,3 +1,4 @@
+import { formatCalendarDate } from '@/scripts/dates'
 import { Status } from '@/scripts/interfaces'
 import type { AdvancementViewModel, CommentRow, TaskRow } from './advancementViewModel'
 import museo500Url from '@/assets/fonts/Museo-500.ttf?url'
@@ -142,15 +143,10 @@ function ideaParagraph(vm: AdvancementViewModel): Content {
     }
 }
 
-function commentDate(iso: string, locale: string | undefined): string {
-    const d = new Date(iso)
-    return Number.isFinite(d.getTime()) ? d.toLocaleDateString(locale ?? 'pl-PL', { year: 'numeric', month: 'short', day: 'numeric' }) : ''
-}
-
 function commentBlock(c: CommentRow, labels: PdfLabels, locale: string | undefined): Content {
     const cl = labels.comments ?? DEFAULT_COMMENT_LABELS
     const role = c.role === 'mentor' ? cl.mentor : c.role === 'mentee' ? cl.mentee : ''
-    const meta = [role, commentDate(c.date, locale), c.resolved ? cl.resolved : ''].filter(Boolean).join(' · ')
+    const meta = [role, formatCalendarDate(c.date, locale), c.resolved ? cl.resolved : ''].filter(Boolean).join(' · ')
     return {
         stack: [
             { text: [{ text: c.author || labels.none, bold: true }, meta ? { text: ` · ${meta}`, color: '#6b7280' } : ''], fontSize: 8.5 },
@@ -202,10 +198,6 @@ function commentsAppendix(vm: AdvancementViewModel, labels: PdfLabels, withTasks
     ]
 }
 
-function pdfDate(ts: number, locale: string | undefined): string {
-    return new Date(ts).toLocaleDateString(locale ?? 'pl-PL', { year: 'numeric', month: 'short', day: 'numeric' })
-}
-
 const fill = (template: string, values: Record<string, string | number>) =>
     template.replace(/\{(\w+)\}/g, (m, key: string) => (key in values ? String(values[key]) : m))
 
@@ -247,7 +239,7 @@ function versionsBlock(t: TaskRow, labels: PdfLabels, locale: string | undefined
         stack: [
             {
                 text: [
-                    { text: fill(rl.previousVersion, { n: v.number, date: pdfDate(v.replacedAt, locale) }), bold: true },
+                    { text: fill(rl.previousVersion, { n: v.number, date: formatCalendarDate(v.replacedAt, locale) }), bold: true },
                     v.changedByName ? { text: ` · ${v.changedByName}`, color: '#6b7280' } : '',
                 ],
                 fontSize: 9,
@@ -337,7 +329,7 @@ function taskList(vm: AdvancementViewModel, labels: PdfLabels, locale?: string, 
                 ],
             },
             ...(t.version > 1 && t.revisedAt
-                ? [{ text: fill(rl.versionNote, { n: t.version, date: pdfDate(t.revisedAt, locale) }), style: 'small', margin: [0, 1, 0, 0] }]
+                ? [{ text: fill(rl.versionNote, { n: t.version, date: formatCalendarDate(t.revisedAt, locale) }), style: 'small', margin: [0, 1, 0, 0] }]
                 : []),
             { text: t.content.trim() || labels.none, margin: [0, 4, 0, 6], color: t.content.trim() ? '#111827' : '#94a3b8' },
             ...(t.ideaFragments.length > 0
@@ -369,7 +361,7 @@ export function buildDocDefinition(vm: AdvancementViewModel, options: PdfOptions
     const { labels } = options
     const withBackground = options.background && !!images.background
     const margins = withBackground ? MARGINS_WITH_BACKGROUND : MARGINS_PLAIN
-    const generated = vm.generatedAt.toLocaleDateString(options.locale ?? 'pl-PL', { year: 'numeric', month: 'long', day: 'numeric' })
+    const generated = formatCalendarDate(vm.generatedAt, options.locale, 'long')
     const personLine = (label: string, name: string) => ({ text: [{ text: `${label}: `, bold: true }, name || labels.none], alignment: 'center', margin: [0, 2, 0, 0] })
 
     const content: Content[] = [
@@ -377,7 +369,7 @@ export function buildDocDefinition(vm: AdvancementViewModel, options: PdfOptions
         { text: vm.rank.fullName, style: 'title', color: vm.rank.colorHex },
         personLine(labels.mentee, vm.menteeName),
         personLine(labels.mentor, vm.mentorName),
-        ...(vm.openedAt ? [personLine((labels.reports ?? DEFAULT_REPORT_LABELS).openedOn, pdfDate(vm.openedAt, options.locale))] : []),
+        ...(vm.openedAt ? [personLine((labels.reports ?? DEFAULT_REPORT_LABELS).openedOn, formatCalendarDate(vm.openedAt, options.locale))] : []),
         { text: labels.idea, style: 'h2', margin: [0, 26, 0, 6] },
         ideaParagraph(vm),
         options.layout === 'table'
@@ -460,7 +452,7 @@ export function buildReportDocDefinition(vm: AdvancementViewModel, options: Repo
     const rl = { ...DEFAULT_REPORT_LABELS, ...labels.reports }
     const withBackground = !!options.background && !!images.background
     const margins = withBackground ? MARGINS_WITH_BACKGROUND : MARGINS_PLAIN
-    const generated = vm.generatedAt.toLocaleDateString(locale ?? 'pl-PL', { year: 'numeric', month: 'long', day: 'numeric' })
+    const generated = formatCalendarDate(vm.generatedAt, locale, 'long')
     const personLine = (label: string, name: string) => ({ text: [{ text: `${label}: `, bold: true }, name || labels.none], alignment: 'center', margin: [0, 2, 0, 0] })
     const count = (status: Status) => vm.tasks.filter((t) => t.status === status).length
     const summary = fill(rl.reportSummary ?? DEFAULT_REPORT_LABELS.reportSummary!, { completed: count(Status.COMPLETED), failed: count(Status.FAILED) })
@@ -514,7 +506,7 @@ export function buildReportDocDefinition(vm: AdvancementViewModel, options: Repo
             { text: title, style: 'subtitle' },
             personLine(labels.mentee, vm.menteeName),
             personLine(labels.mentor, vm.mentorName),
-            ...(vm.openedAt ? [personLine(rl.openedOn, pdfDate(vm.openedAt, locale))] : []),
+            ...(vm.openedAt ? [personLine(rl.openedOn, formatCalendarDate(vm.openedAt, locale))] : []),
             { text: summary, alignment: 'center', color: '#4b5563', margin: [0, 10, 0, 0] },
             { stack: [{ text: labels.tasks, style: 'h2' }, ...tasks], pageBreak: 'before' },
             { text: `${labels.generatedOn}: ${generated}`, style: 'small', margin: [0, 18, 0, 0] },

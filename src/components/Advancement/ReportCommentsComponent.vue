@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatCalendarDate } from "@/scripts/dates";
 import { useI18n } from "vue-i18n";
 import type { CommentRow } from "@/scripts/pdf/advancementViewModel";
 
@@ -6,10 +7,6 @@ import type { CommentRow } from "@/scripts/pdf/advancementViewModel";
 defineProps<{ rows: CommentRow[] }>();
 
 const { t, locale } = useI18n();
-const date = (iso: string) => {
-  const d = new Date(iso);
-  return Number.isFinite(d.getTime()) ? d.toLocaleDateString(locale.value, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
-};
 const role = (r: CommentRow['role']) => (r === 'mentor' ? t('advancement.comment.roleMentor') : r === 'mentee' ? t('advancement.comment.roleMentee') : '');
 </script>
 
@@ -19,7 +16,7 @@ const role = (r: CommentRow['role']) => (r === 'mentor' ? t('advancement.comment
       <span class="meta">
         <strong>{{ c.author || '—' }}</strong>
         <template v-if="role(c.role)"> · {{ role(c.role) }}</template>
-        · {{ date(c.date) }}
+        · {{ formatCalendarDate(c.date, locale) }}
         <template v-if="c.resolved"> · {{ t('advancement.comment.resolved') }}</template>
       </span>
       <span class="text">{{ c.content }}</span>

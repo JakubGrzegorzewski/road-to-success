@@ -103,16 +103,33 @@ export function collectTaskExtras(maps = getMaps(), onlyTask?: string): TaskExtr
     return { attachments, versions }
 }
 
+function readDefinition(m: RecordMap): ITaskDefinition {
+    return {
+        content: readString(m, 'content'),
+        requirementIds: readTaskRequirementIds(m),
+        partIdea: readStringArray(m, 'partIdea'),
+    }
+}
+
+/** Inside a transaction, edit the shared text and set in place so concurrent edits can merge. */
+function writeDefinition(m: RecordMap, definition: ITaskDefinition): void {
+    applyStringToYText(ensureNestedText(m, 'content'), definition.content, LOCAL_ORIGIN)
+    const requirements = ensureNestedMap(m, 'requirementIds')
+    const wanted = new Set(definition.requirementIds.map(String))
+    for (const key of [...requirements.keys()]) if (!wanted.has(key)) requirements.delete(key)
+    for (const key of wanted) if (!requirements.has(key)) requirements.set(key, true)
+    if (JSON.stringify(readStringArray(m, 'partIdea')) !== JSON.stringify(definition.partIdea)) {
+        m.set('partIdea', [...definition.partIdea])
+    }
+}
+
 function read(id: string, m: RecordMap, extras: TaskExtras = collectTaskExtras(getMaps(), id)): ITask {
-    const status = m.get('status')
     const revisedAt = readNumber(m, 'revisedAt')
     return {
         id,
         rankInProgressId: readString(m, 'rankInProgressId'),
-        requirementIds: readTaskRequirementIds(m),
-        content: readString(m, 'content'),
-        status: normalizeStatus(status),
-        partIdea: readStringArray(m, 'partIdea'),
+        ...readDefinition(m),
+        status: normalizeStatus(m.get('status')),
         order: readNumber(m, 'order'),
         createdAt: readNumber(m, 'createdAt'),
         report: readReport(id, m.doc ?? getDoc()),
@@ -286,12 +303,7 @@ export class Task {
         if (!m) return undefined
         getDoc().transact(() => {
             if (task.status !== m.get('status')) m.set('status', task.status)
-            applyStringToYText(ensureNestedText(m, 'content'), task.content, LOCAL_ORIGIN)
-            const set = ensureNestedMap(m, 'requirementIds')
-            const wanted = new Set(task.requirementIds.map(String))
-            for (const key of [...set.keys()]) if (!wanted.has(key)) set.delete(key)
-            for (const key of wanted) if (!set.has(key)) set.set(key, true)
-            if (JSON.stringify(readStringArray(m, 'partIdea')) !== JSON.stringify(task.partIdea)) m.set('partIdea', [...task.partIdea])
+            writeDefinition(m, task)
             if (task.order !== m.get('order')) m.set('order', task.order)
         }, LOCAL_ORIGIN)
         return task
@@ -399,31 +411,24 @@ export class Task {
     ): Promise<boolean> {
         await storeReady()
         const m = taskMap(id)
-        const current = read(id, m)
+        const current = readDefinition(m)
         if (sameDefinition(current, next)) return false
         const now = options.now ?? Date.now()
-        const rip = getMaps().ranksInProgress.get(current.rankInProgressId)
+        const rip = getMaps().ranksInProgress.get(readString(m, 'rankInProgressId'))
         const rank = Rank.find(rip ? readNumber(rip, 'rankId', Rank.default().id) : undefined)
         const archive = !isDefinitionEmpty(current, rank?.idea.split(' ').length)
         getDoc().transact(() => {
             if (archive) {
                 getMaps().taskVersions.set(newId(), {
                     taskId: id,
-                    content: current.content,
-                    requirementIds: [...current.requirementIds],
-                    partIdea: [...current.partIdea],
+                    ...current,
                     replacedAt: now,
                     reason: (options.reason ?? '').trim(),
                     ...(options.by ? { changedById: options.by.id, changedByName: options.by.name } : {}),
                 })
                 m.set('revisedAt', now)
             }
-            applyStringToYText(ensureNestedText(m, 'content'), next.content, LOCAL_ORIGIN)
-            const set = ensureNestedMap(m, 'requirementIds')
-            const wanted = new Set(next.requirementIds.map(String))
-            for (const key of [...set.keys()]) if (!wanted.has(key)) set.delete(key)
-            for (const key of wanted) if (!set.has(key)) set.set(key, true)
-            if (JSON.stringify(current.partIdea) !== JSON.stringify(next.partIdea)) m.set('partIdea', [...next.partIdea])
+            writeDefinition(m, next)
         }, LOCAL_ORIGIN)
         return true
     }

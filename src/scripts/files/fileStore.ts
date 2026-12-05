@@ -114,6 +114,11 @@ export async function getFile(hash: string): Promise<StoredFile | undefined> {
     return (await request(db.transaction(STORE).objectStore(STORE).get(hash))) as StoredFile | undefined
 }
 
+export async function getFileBlob(hash: string): Promise<Blob | undefined> {
+    const file = await getFile(hash)
+    return file && new Blob([file.data], { type: file.type })
+}
+
 /**
  * Stores bytes and returns their hash. With `expectedHash` the bytes are checked first
  * (files from other devices and from backups): a mismatch throws and nothing is stored.
@@ -155,23 +160,28 @@ export async function deleteFile(hash: string): Promise<void> {
 
 // ---------------------------------------------------------------- object URLs for <img>/<a>
 
-const urls = new Map<string, string>()
+/** Pending or made URLs: simultaneous readers of one file share a single blob: URL. */
+const urls = new Map<string, Promise<string | null>>()
 
 /** A blob: URL for a stored file (cached for the session), or null when the file is not here. */
-export async function fileUrl(hash: string): Promise<string | null> {
+export function fileUrl(hash: string): Promise<string | null> {
     const cached = urls.get(hash)
     if (cached) return cached
-    const file = await getFile(hash)
-    if (!file || typeof URL === 'undefined' || !URL.createObjectURL) return null
-    const url = URL.createObjectURL(new Blob([file.data], { type: file.type }))
+    const url = getFileBlob(hash).then((blob) =>
+        blob && typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(blob) : null)
     urls.set(hash, url)
+    // only a URL is kept: a file that is not here (yet), or a failed read, is asked for again next time
+    const forget = () => {
+        if (urls.get(hash) === url) urls.delete(hash)
+    }
+    url.then((made) => made ?? forget(), forget)
     return url
 }
 
 function revokeFileUrl(hash: string) {
     const url = urls.get(hash)
-    if (url) URL.revokeObjectURL(url)
     urls.delete(hash)
+    url?.then((made) => made && URL.revokeObjectURL(made), () => undefined)
 }
 
 /** Tests only: forget everything (the IndexedDB database itself is left alone). */
