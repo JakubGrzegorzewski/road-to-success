@@ -93,7 +93,7 @@ h1 {
 }
 
 .idea-part-highlight {
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 2px;

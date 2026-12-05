@@ -114,6 +114,14 @@ export interface AdvancementViewModelInput {
     now?: Date;
 }
 
+/**
+ * Text in composed form (NFC). File names from macOS and text pasted from some PDFs come decomposed
+ * ("a" + combining ogonek); Museo has no combining marks, so "ą" would print as "a" and an empty box.
+ */
+export function nfc(text: string): string {
+    return text.normalize('NFC')
+}
+
 /** Pure function: (advancement, tasks, requirements, rank, mentee, mentor) → view model. */
 export function buildAdvancementViewModel(input: AdvancementViewModelInput): AdvancementViewModel {
     const { rankInProgress, rank } = input
@@ -127,18 +135,18 @@ export function buildAdvancementViewModel(input: AdvancementViewModelInput): Adv
     const includeReports = input.includeReports === true
     const includeHistory = input.includeHistory === true
     const requirementRows = (ids: readonly number[]) =>
-        requirements.filter((r) => ids.includes(r.id)).map((r) => ({ id: r.id, label: labels.get(r.id) ?? r.number, content: r.content }))
-    const names = new Map((input.people ?? []).map((p) => [p.id, p.fullName.trim()]))
+        requirements.filter((r) => ids.includes(r.id)).map((r) => ({ id: r.id, label: labels.get(r.id) ?? r.number, content: nfc(r.content) }))
+    const names = new Map((input.people ?? []).map((p) => [p.id, nfc(p.fullName.trim())]))
     const groups = groupByTarget(
         (input.comments ?? []).filter((c) => c.rankInProgressId === rankInProgress.id && (input.commentScope !== 'open' || !c.resolved)),
     )
     const rows = (key: Parameters<typeof groups.get>[0]): CommentRow[] =>
         (groups.get(key) ?? []).map((c) => ({
             id: c.id,
-            author: names.get(c.authorId) || c.authorName,
+            author: names.get(c.authorId) || nfc(c.authorName),
             role: authorRole(c.authorId, rankInProgress),
             date: c.date,
-            content: c.content,
+            content: nfc(c.content),
             resolved: c.resolved,
             edited: !!c.editedAt,
         }))
@@ -157,41 +165,41 @@ export function buildAdvancementViewModel(input: AdvancementViewModelInput): Adv
             startRequirements: [...rank.startRequirements],
             endRequirements: [...rank.endRequirements],
         },
-        menteeName: input.person?.fullName?.trim() ?? '',
-        mentorName: input.mentor?.fullName?.trim() ?? '',
+        menteeName: nfc(input.person?.fullName?.trim() ?? ''),
+        mentorName: nfc(input.mentor?.fullName?.trim() ?? ''),
         ideaSegments: getIdeaSegments(rank.idea, tasks),
         requirements: requirements.map((r) => ({
             id: r.id,
             label: labels.get(r.id) ?? r.number,
-            content: r.content,
+            content: nfc(r.content),
             tasks: tasks
                 .filter((t) => t.requirementIds.includes(r.id))
-                .map((t) => ({ id: t.id, content: t.content, status: t.status })),
+                .map((t) => ({ id: t.id, content: nfc(t.content), status: t.status })),
             comments: rows(`req:${r.id}`),
         })),
         tasks: tasks.map((t, i) => ({
             id: t.id,
             index: i + 1,
-            content: t.content,
+            content: nfc(t.content),
             status: t.status,
             ideaFragments: taskIdeaFragments(t, rank.idea),
             requirements: requirementRows(t.requirementIds),
             comments: rows(`task:${t.id}`),
             version: (t.versions?.length ?? 0) + 1,
             revisedAt: t.revisedAt ?? null,
-            report: includeReports ? (t.report ?? '').trim() : '',
+            report: includeReports ? nfc((t.report ?? '').trim()) : '',
             attachments: includeReports
-                ? (t.attachments ?? []).map((a) => ({ id: a.id, number: ++attachmentNumber, name: a.name, type: a.type, size: a.size, hash: a.hash }))
+                ? (t.attachments ?? []).map((a) => ({ id: a.id, number: ++attachmentNumber, name: nfc(a.name), type: a.type, size: a.size, hash: a.hash }))
                 : [],
             versions: includeHistory
                 ? (t.versions ?? []).map((v) => ({
                       number: v.number,
-                      content: v.content,
+                      content: nfc(v.content),
                       ideaFragments: taskIdeaFragments(v, rank.idea),
                       requirements: requirementRows(v.requirementIds),
                       replacedAt: v.replacedAt,
-                      reason: v.reason,
-                      changedByName: v.changedByName ?? '',
+                      reason: nfc(v.reason),
+                      changedByName: nfc(v.changedByName ?? ''),
                   }))
                 : [],
         })),

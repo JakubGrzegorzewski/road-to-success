@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { unzipSync } from 'fflate'
-import { PDFDocument } from 'pdf-lib'
+import { PDFDict, PDFDocument, PDFName } from 'pdf-lib'
 import { addTask, attachToReport, createFirstAdvancement, openReportTab, PDF_FILE, PHOTO, setStatus } from './helpers'
 
 test('backup exported in one browser merges into another', async ({ browser }) => {
@@ -112,6 +112,8 @@ test('a task changed after opening keeps its old version, the report opens once 
     expect(reportPdf.subarray(0, 5).toString()).toBe('%PDF-')
     // title page, the task, the list of attachments, then the photo and the attached PDF's page
     expect((await PDFDocument.load(reportPdf)).getPageCount()).toBe(5)
+    // only the app's font (Museo 500 text, 700 headings), no fallback font
+    expect(await fontNames(reportPdf)).toEqual(['Museo-500', 'Museo-700'])
     await page.getByRole('radio', { name: 'Osobno (ZIP)' }).click()
     const [zipDownload] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Pobierz z załącznikami (ZIP)' }).click()])
     expect(zipDownload.suggestedFilename()).toBe('sprawozdanie-przewodnik-pwd-jan-kowalski-ho.zip')
@@ -145,4 +147,16 @@ test('a task changed after opening keeps its old version, the report opens once 
     const pdf = await readFile((await download.path())!)
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
     expect(pdf.length).toBeGreaterThan(20_000)
+    expect(await fontNames(pdf)).toEqual(['Museo-500', 'Museo-700'])
 })
+
+/** Fonts embedded in a PDF, without the subset prefix ("ABCDEF+Museo-500" → "Museo-500"). */
+async function fontNames(bytes: Uint8Array): Promise<string[]> {
+    const names = new Set<string>()
+    for (const [, object] of (await PDFDocument.load(bytes)).context.enumerateIndirectObjects()) {
+        if (!(object instanceof PDFDict) || object.get(PDFName.of('Type')) !== PDFName.of('Font')) continue
+        const base = object.get(PDFName.of('BaseFont'))
+        if (base instanceof PDFName) names.add(base.decodeText().replace(/^[A-Z]{6}\+/, ''))
+    }
+    return [...names].sort()
+}

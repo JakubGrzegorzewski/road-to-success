@@ -181,7 +181,7 @@ const done = computed(() => props.statuses.filter(s => s === Status.COMPLETED).l
 
 .card-rank {
   font-size: var(--text-lg);
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;

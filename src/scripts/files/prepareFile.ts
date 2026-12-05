@@ -73,17 +73,18 @@ async function scaleToJpeg(bitmap: ImageBitmap, maxSide: number): Promise<{ blob
 }
 
 export async function prepareFile(file: File): Promise<PreparedFile> {
-    const kind = attachmentKind(file.type, file.name)
-    if (!kind) throw new PrepareFileError('unsupported', file.name)
+    const name = file.name.normalize('NFC') // macOS gives decomposed names ("a" + combining ogonek)
+    const kind = attachmentKind(file.type, name)
+    if (!kind) throw new PrepareFileError('unsupported', name)
     let bytes: Uint8Array
     try {
         bytes = new Uint8Array(await file.arrayBuffer())
     } catch {
-        throw new PrepareFileError('unreadable', file.name)
+        throw new PrepareFileError('unreadable', name)
     }
     if (kind === 'pdf') {
-        if (bytes.byteLength > MAX_FILE_BYTES) throw new PrepareFileError('too-large', file.name)
-        return { bytes, name: file.name || 'dokument.pdf', type: 'application/pdf' }
+        if (bytes.byteLength > MAX_FILE_BYTES) throw new PrepareFileError('too-large', name)
+        return { bytes, name: name || 'dokument.pdf', type: 'application/pdf' }
     }
 
     const type = file.type || 'image/jpeg'
@@ -91,23 +92,23 @@ export async function prepareFile(file: File): Promise<PreparedFile> {
     if (bitmap) {
         try {
             const small = Math.max(bitmap.width, bitmap.height) <= IMAGE_MAX_SIDE && bytes.byteLength <= KEEP_IMAGE_BELOW_BYTES
-            if (small && isEmbeddableImage(type)) return { bytes, name: file.name, type, width: bitmap.width, height: bitmap.height }
+            if (small && isEmbeddableImage(type)) return { bytes, name, type, width: bitmap.width, height: bitmap.height }
             const scaled = await scaleToJpeg(bitmap, IMAGE_MAX_SIDE)
             if (scaled && (scaled.blob.size < bytes.byteLength || !isEmbeddableImage(type))) {
                 return {
                     bytes: new Uint8Array(await scaled.blob.arrayBuffer()),
-                    name: withExtension(file.name, 'jpg'),
+                    name: withExtension(name, 'jpg'),
                     type: 'image/jpeg',
                     width: scaled.width,
                     height: scaled.height,
                 }
             }
-            if (bytes.byteLength > MAX_FILE_BYTES) throw new PrepareFileError('too-large', file.name)
-            return { bytes, name: file.name, type, width: bitmap.width, height: bitmap.height }
+            if (bytes.byteLength > MAX_FILE_BYTES) throw new PrepareFileError('too-large', name)
+            return { bytes, name, type, width: bitmap.width, height: bitmap.height }
         } finally {
             bitmap.close?.()
         }
     }
-    if (bytes.byteLength > MAX_FILE_BYTES) throw new PrepareFileError('too-large', file.name)
-    return { bytes, name: file.name || 'zdjecie', type }
+    if (bytes.byteLength > MAX_FILE_BYTES) throw new PrepareFileError('too-large', name)
+    return { bytes, name: name || 'zdjecie', type }
 }

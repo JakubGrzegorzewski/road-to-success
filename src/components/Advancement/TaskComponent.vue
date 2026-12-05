@@ -102,7 +102,7 @@ const statusOptions = ALL_STATUSES.filter(status => status !== Status.DRAFT)
   color: white;
   font-family: var(--font);
   font-size: var(--text-sm);
-  font-weight: 900;
+  font-weight: 700;
   box-shadow: 0 0 0 4px var(--surface);
   transition: background-color 0.25s ease;
 }
@@ -138,7 +138,7 @@ const statusOptions = ALL_STATUSES.filter(status => status !== Status.DRAFT)
 .task-number {
   margin: 0;
   font-size: var(--text-lg);
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .status-option-dot {

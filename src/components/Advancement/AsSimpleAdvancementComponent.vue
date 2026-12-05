@@ -110,7 +110,7 @@ const otherComments = computed(() => props.vm.includeComments
 
 .fragment {
   margin: 2px 0 0;
-  font-style: italic;
+  color: #595959;
 }
 
 .task-row {

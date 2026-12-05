@@ -15,11 +15,6 @@ declare module 'pdfmake/build/pdfmake' {
     export default pdfMake
 }
 
-declare module 'pdfmake/build/vfs_fonts' {
-    const vfs: Record<string, string> & { pdfMake?: { vfs: Record<string, string> }; vfs?: Record<string, string> }
-    export default vfs
-}
-
 declare module 'qrcode' {
     export interface QRCodeToDataURLOptions {
         errorCorrectionLevel?: 'L' | 'M' | 'Q' | 'H';

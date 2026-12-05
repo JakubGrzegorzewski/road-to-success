@@ -68,7 +68,7 @@ onMounted(async () => {
 h2 {
   margin: 0 0 8px;
   font-size: var(--text-xl);
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .hint {

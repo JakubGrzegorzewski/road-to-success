@@ -5,7 +5,7 @@
  * Markdown:
  * - every line is a paragraph (blank lines are ignored),
  * - a line that starts with "- ", "– ", "• " or "* " is a list item,
- * - `**pogrubienie**` is bold, `*wyróżnienie*` is the sample report's emphasis (bold italics),
+ * - `**pogrubienie**` is bold, `*wyróżnienie*` is the emphasis (bold in a lighter shade of the rank colour),
  * - http(s) addresses become links.
  * Anything else, including a lone asterisk, stays as typed.
  */
@@ -13,7 +13,7 @@
 export interface TextRun {
     text: string;
     bold?: boolean;
-    /** `*text*`: bold italics in a lighter shade of the rank colour. */
+    /** `*text*`: bold in a lighter shade of the rank colour (no italic face in the app's font). */
     emphasis?: boolean;
     link?: string;
 }
